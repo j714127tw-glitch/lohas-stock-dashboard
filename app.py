@@ -7,13 +7,13 @@ from pathlib import Path
 
 import pandas as pd
 import plotly.graph_objects as go
-from plotly.subplots import make_subplots
 import streamlit as st
+import streamlit.components.v1 as components
 
 from src.backtest import run_backtest
+from src.chart_component import build_echarts_html
 from src.data_fetcher import fetch_stock_history
 from src.indicators import (
-    FiveLineResult,
     compute_five_line,
     evaluate_resonance,
 )
@@ -594,23 +594,15 @@ with tab_overview:
         st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
         st.markdown(" **檢核說明：** " + " ｜ ".join(resonance.reasons))
 
-    # 三圖同步縮放 + 底部日期拉桿
-    touch_inspect = st.checkbox(
-        "👆 查價模式（手機/滑鼠滑動直接召喚十字線，防誤觸放大；欲框選放大請取消勾選）",
-        value=True,
+    # 三圖同步聯動圖表（ECharts：三圖垂直虛線同步、1M~All 與底部拉桿、手機按壓移線放開顯示數據卡）
+    echarts_html = build_echarts_html(
+        current_staff,
+        df_daily,
+        resonance.channel.df,
+        resonance.weekly_kd.df,
+        f"{base_code} {display_name}",
     )
-    st.plotly_chart(
-        plot_synced_charts(
-            current_staff,
-            df_daily,
-            resonance.channel.df,
-            resonance.weekly_kd.df,
-            f"{base_code} {display_name}",
-            touch_inspect_mode=touch_inspect,
-        ),
-        use_container_width=True,
-        config={"displayModeBar": not touch_inspect},
-    )
+    components.html(echarts_html, height=885, scrolling=False)
 
 with tab_backtest:
     st.markdown("#### ⚙️ 策略參數設定（採用滾動視窗 Rolling Window，絕無未來函數）")
