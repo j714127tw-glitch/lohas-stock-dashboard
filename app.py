@@ -15,6 +15,8 @@ from src.chart_component import build_echarts_html
 from src.data_fetcher import fetch_stock_history
 from src.indicators import (
     compute_five_line,
+    compute_mtm,
+    compute_obv,
     evaluate_resonance,
 )
 from src.scanner import LATEST_SCAN_PATH, run_batch_scan
@@ -644,15 +646,19 @@ with tab_overview:
         st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
         st.markdown(" **檢核說明：** " + " ｜ ".join(resonance.reasons))
 
-    # 三圖同步聯動圖表（ECharts：三圖垂直虛線同步、1M~All 與底部拉桿、手機按壓移線放開顯示數據卡）
+    # 5 圖同步聯動圖表（ECharts：五線譜 + 通道 + 週KD + OBV + MTM）
+    obv_res = compute_obv(df_daily)
+    mtm_res = compute_mtm(df_daily)
     echarts_html = build_echarts_html(
         current_staff,
         df_daily,
         resonance.channel.df,
         resonance.weekly_kd.df,
+        obv_res.df,
+        mtm_res.df,
         f"{base_code} {display_name}",
     )
-    components.html(echarts_html, height=885, scrolling=False)
+    components.html(echarts_html, height=1185, scrolling=False)
 
 with tab_backtest:
     st.markdown("#### ⚙️ 策略參數設定（採用滾動視窗 Rolling Window，絕無未來函數）")
