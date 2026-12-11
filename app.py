@@ -1,0 +1,907 @@
+"""樂活五線譜・樂活通道・週KD・共振與回測系統（Streamlit 互動儀表板）。"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pandas as pd
+import plotly.graph_objects as go
+from plotly.subplots import make_subplots
+import streamlit as st
+
+from src.backtest import run_backtest
+from src.data_fetcher import fetch_stock_history
+from src.indicators import (
+    FiveLineResult,
+    compute_five_line,
+    evaluate_resonance,
+)
+from src.scanner import LATEST_SCAN_PATH, run_batch_scan
+
+st.set_page_config(
+    page_title="台股樂活五線譜與共振回測系統",
+    page_icon="📈",
+    layout="wide",
+    initial_sidebar_state="collapsed",
+)
+
+# 自訂 CSS 讓卡片與手機版排版更清晰
+st.markdown(
+    """
+    <style>
+    .metric-card {
+        background-color: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 14px 16px;
+        margin-bottom: 8px;
+    }
+    .metric-title {
+        font-size: 0.85rem;
+        color: #64748b;
+        margin-bottom: 4px;
+    }
+    .metric-value {
+        font-size: 1.15rem;
+        font-weight: 700;
+        color: #0f172a;
+    }
+    .metric-sub {
+        font-size: 0.8rem;
+        color: #475569;
+        margin-top: 2px;
+    }
+    .badge-ok {
+        display: inline-block;
+        padding: 3px 10px;
+        border-radius: 999px;
+        background-color: #dcfce7;
+        color: #166534;
+        font-weight: 600;
+        font-size: 0.85rem;
+    }
+    .badge-warn {
+        display: inline-block;
+        padding: 3px 10px;
+        border-radius: 999px;
+        background-color: #fef9c3;
+        color: #854d0e;
+        font-weight: 600;
+        font-size: 0.85rem;
+    }
+    .badge-off {
+        display: inline-block;
+        padding: 3px 10px;
+        border-radius: 999px;
+        background-color: #f1f5f9;
+        color: #475569;
+        font-weight: 600;
+        font-size: 0.85rem;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
+
+def _build_unified_hovertemplate() -> str:
+    """建立統一順序的跨圖表懸停提示格式。"""
+    return (
+        "<b>%{x|%Y/%m/%d}</b><br>"
+        "<span style='color:#0f172a;'>●</span> 還原收盤：<b>%{customdata[0]:.2f}</b><br>"
+        "<span style='color:#64748b;'>●</span> 原始收盤：%{customdata[1]:.2f}<br>"
+        "─────────────<br>"
+        "<span style='color:#dc2626;'>●</span> 樂觀 (+2SD)：%{customdata[2]:.2f}<br>"
+        "<span style='color:#f59e0b;'>●</span> 相對樂觀 (+1SD)：%{customdata[3]:.2f}<br>"
+        "<span style='color:#475569;'>●</span> 趨勢 (TL)：%{customdata[4]:.2f}<br>"
+        "<span style='color:#10b981;'>●</span> 相對悲觀 (-1SD)：%{customdata[5]:.2f}<br>"
+        "<span style='color:#2563eb;'>●</span> 悲觀 (-2SD)：%{customdata[6]:.2f}<br>"
+        "─────────────<br>"
+        "<span style='color:#0d9488;'>●</span> 通道上緣：%{customdata[7]:.2f}<br>"
+        "<span style='color:#ea580c;'>●</span> 20週均線：%{customdata[8]:.2f}<br>"
+        "<span style='color:#0d9488;'>●</span> 通道下緣：%{customdata[9]:.2f}<br>"
+        "─────────────<br>"
+        "<span style='color:#2563eb;'>●</span> 週 K：%{customdata[10]:.1f}<br>"
+        "<span style='color:#f97316;'>●</span> 週 D：%{customdata[11]:.1f}"
+        "<extra></extra>"
+    )
+
+
+def plot_synced_charts(
+    res: FiveLineResult,
+    df_daily: pd.DataFrame,
+    df_ch: pd.DataFrame,
+    df_kd: pd.DataFrame,
+    title_prefix: str,
+) -> go.Figure:
+    """繪製三圖同步縮放圖表（樂活五線譜 + 樂活通道 + 週KD），並提供統一跨圖提示與底部日期拉桿。"""
+    df_staff = res.df.copy()
+    start_dt = df_staff.index[0]
+    end_dt = df_staff.index[-1]
+
+    # 準備日線對齊的所有數據（確保任意位置移動皆可顯示完整三種表格數值）
+    if "RawClose" in df_daily.columns:
+        df_staff["RawClose"] = df_daily["RawClose"].reindex(df_staff.index).ffill().bfill()
+    else:
+        df_staff["RawClose"] = df_staff["Close"]
+
+    df_staff["UB"] = df_ch["UB"].reindex(df_staff.index).ffill().bfill()
+    df_staff["MA20"] = df_ch["MA20"].reindex(df_staff.index).ffill().bfill()
+    df_staff["LB"] = df_ch["LB"].reindex(df_staff.index).ffill().bfill()
+    df_staff["WeekK"] = df_kd["K"].reindex(df_staff.index).ffill().bfill()
+    df_staff["WeekD"] = df_kd["D"].reindex(df_staff.index).ffill().bfill()
+
+    custom_cols = [
+        "Close", "RawClose",
+        "TL_P2", "TL_P1", "TL", "TL_M1", "TL_M2",
+        "UB", "MA20", "LB",
+        "WeekK", "WeekD",
+    ]
+    daily_customdata = df_staff[custom_cols].to_numpy()
+
+    ch_sub = df_ch.loc[(df_ch.index >= start_dt) & (df_ch.index <= end_dt)]
+    kd_sub = df_kd.loc[(df_kd.index >= start_dt) & (df_kd.index <= end_dt)]
+
+    hover_tpl = _build_unified_hovertemplate()
+
+    fig = make_subplots(
+        rows=3,
+        cols=1,
+        shared_xaxes=True,
+        vertical_spacing=0.06,
+        row_heights=[0.44, 0.34, 0.22],
+        subplot_titles=(
+            f"{title_prefix} — 樂活五線譜（{res.years:g}年，{start_dt:%Y/%m/%d} ~ {end_dt:%Y/%m/%d}，{res.trading_days} 交易日）",
+            "樂活通道（週線：20週均線 & 近20週振幅外推上下緣，共 4 個位階）",
+            "週 KD（9 週 RSV，K、D 各以 1/3 平滑）",
+        ),
+    )
+
+    # --- Row 1: 樂活五線譜 ---
+    lines_cfg = [
+        ("TL_P2", f"樂觀 (+2SD) {res.latest_p2:.2f}", "#dc2626", "solid", 1.6, res.latest_p2, "樂觀"),
+        ("TL_P1", f"相對樂觀 (+1SD) {res.latest_p1:.2f}", "#f59e0b", "solid", 1.5, res.latest_p1, "相對樂觀"),
+        ("TL", f"趨勢線 (TL) {res.latest_tl:.2f}", "#475569", "dash", 1.6, res.latest_tl, "趨勢"),
+        ("TL_M1", f"相對悲觀 (-1SD) {res.latest_m1:.2f}", "#10b981", "solid", 1.5, res.latest_m1, "相對悲觀"),
+        ("TL_M2", f"悲觀 (-2SD) {res.latest_m2:.2f}", "#2563eb", "solid", 1.6, res.latest_m2, "悲觀"),
+    ]
+    for col, name, color, dash, width, _, _ in lines_cfg:
+        fig.add_trace(
+            go.Scatter(
+                x=df_staff.index,
+                y=df_staff[col],
+                mode="lines",
+                name=name,
+                line=dict(color=color, width=width, dash=dash),
+                hoverinfo="skip",
+            ),
+            row=1,
+            col=1,
+        )
+
+    fig.add_trace(
+        go.Scatter(
+            x=df_staff.index,
+            y=df_staff["Close"],
+            mode="lines",
+            name=f"還原收盤 {res.latest_close:.2f}",
+            line=dict(color="#0f172a", width=2.0),
+            customdata=daily_customdata,
+            hovertemplate=hover_tpl,
+        ),
+        row=1,
+        col=1,
+    )
+
+    # --- Row 2: 樂活通道（繪製平滑週線 + 透明日線負責 1 天 1 格統一提示） ---
+    latest_ub = float(ch_sub["UB"].iloc[-1]) if not ch_sub.empty else float(df_staff["UB"].iloc[-1])
+    latest_ma20 = float(ch_sub["MA20"].iloc[-1]) if not ch_sub.empty else float(df_staff["MA20"].iloc[-1])
+    latest_lb = float(ch_sub["LB"].iloc[-1]) if not ch_sub.empty else float(df_staff["LB"].iloc[-1])
+
+    if not ch_sub.empty:
+        latest_ch = ch_sub.iloc[-1]
+        fig.add_trace(
+            go.Scatter(
+                x=ch_sub.index,
+                y=ch_sub["UB"],
+                mode="lines",
+                name=f"通道上緣 {latest_ub:.2f}",
+                line=dict(color="#0d9488", width=1.6),
+                hoverinfo="skip",
+            ),
+            row=2,
+            col=1,
+        )
+        fig.add_trace(
+            go.Scatter(
+                x=ch_sub.index,
+                y=ch_sub["LB"],
+                mode="lines",
+                name=f"通道下緣 {latest_lb:.2f}",
+                line=dict(color="#0d9488", width=1.6),
+                fill="tonexty",
+                fillcolor="rgba(13, 148, 136, 0.08)",
+                hoverinfo="skip",
+            ),
+            row=2,
+            col=1,
+        )
+        fig.add_trace(
+            go.Scatter(
+                x=ch_sub.index,
+                y=ch_sub["MA20"],
+                mode="lines",
+                name=f"20週均線 {latest_ma20:.2f}",
+                line=dict(color="#ea580c", width=1.6, dash="dash"),
+                hoverinfo="skip",
+            ),
+            row=2,
+            col=1,
+        )
+        fig.add_trace(
+            go.Scatter(
+                x=ch_sub.index,
+                y=ch_sub["Close"],
+                mode="lines",
+                name=f"週收盤 {latest_ch['Close']:.2f}",
+                line=dict(color="#0f172a", width=1.8),
+                hoverinfo="skip",
+                showlegend=False,
+            ),
+            row=2,
+            col=1,
+        )
+
+    # Row 2 透明日線錨點（確保 1 天 1 格顯示統一數據卡片，不影響平滑週線視覺）
+    fig.add_trace(
+        go.Scatter(
+            x=df_staff.index,
+            y=df_staff["Close"],
+            mode="lines",
+            line=dict(color="rgba(0,0,0,0)", width=0),
+            opacity=0,
+            customdata=daily_customdata,
+            hovertemplate=hover_tpl,
+            showlegend=False,
+        ),
+        row=2,
+        col=1,
+    )
+
+    # --- Row 3: 週 KD（繪製平滑週線 + 透明日線負責 1 天 1 格統一提示） ---
+    latest_k = float(kd_sub["K"].iloc[-1]) if not kd_sub.empty else float(df_staff["WeekK"].iloc[-1])
+    latest_d = float(kd_sub["D"].iloc[-1]) if not kd_sub.empty else float(df_staff["WeekD"].iloc[-1])
+
+    if not kd_sub.empty:
+        fig.add_trace(
+            go.Scatter(
+                x=kd_sub.index,
+                y=kd_sub["K"],
+                mode="lines",
+                name=f"週 K ({latest_k:.1f})",
+                line=dict(color="#2563eb", width=1.8),
+                hoverinfo="skip",
+            ),
+            row=3,
+            col=1,
+        )
+        fig.add_trace(
+            go.Scatter(
+                x=kd_sub.index,
+                y=kd_sub["D"],
+                mode="lines",
+                name=f"週 D ({latest_d:.1f})",
+                line=dict(color="#f97316", width=1.8),
+                hoverinfo="skip",
+            ),
+            row=3,
+            col=1,
+        )
+
+    # Row 3 透明日線錨點（確保 1 天 1 格顯示統一數據卡片）
+    fig.add_trace(
+        go.Scatter(
+            x=df_staff.index,
+            y=df_staff["WeekK"],
+            mode="lines",
+            line=dict(color="rgba(0,0,0,0)", width=0),
+            opacity=0,
+            customdata=daily_customdata,
+            hovertemplate=hover_tpl,
+            showlegend=False,
+        ),
+        row=3,
+        col=1,
+    )
+
+    fig.add_hline(y=80, line_dash="dot", line_color="#ef4444", row=3, col=1)
+    fig.add_hline(y=20, line_dash="dot", line_color="#10b981", row=3, col=1)
+
+    # 右側線條末端標籤（五線譜）
+    for _, _, color, _, _, val, short_lbl in lines_cfg:
+        fig.add_annotation(
+            x=1.005,
+            xref="x domain",
+            y=val,
+            yref="y",
+            text=f"— {short_lbl} {val:.2f}",
+            showarrow=False,
+            xanchor="left",
+            font=dict(size=11, color=color),
+        )
+
+    # 右側線條末端標籤（樂活通道）
+    for val_ch, lbl_txt, clr in [
+        (latest_ub, "上緣", "#0d9488"),
+        (latest_ma20, "20週均線", "#ea580c"),
+        (latest_lb, "下緣", "#0d9488"),
+    ]:
+        fig.add_annotation(
+            x=1.005,
+            xref="x2 domain",
+            y=val_ch,
+            yref="y2",
+            text=f"— {lbl_txt} {val_ch:.2f}",
+            showarrow=False,
+            xanchor="left",
+            font=dict(size=11, color=clr),
+        )
+
+    # 快捷時間按鈕（綁定在主軸 xaxis3 上以確保所有區間與 rangeslider 同步）+ 底部日期拉桿
+    rangeselector_cfg = dict(
+        buttons=[
+            dict(count=1, label="1M", step="month", stepmode="backward"),
+            dict(count=3, label="3M", step="month", stepmode="backward"),
+            dict(count=6, label="6M", step="month", stepmode="backward"),
+            dict(count=1, label="YTD", step="year", stepmode="todate"),
+            dict(count=1, label="1Y", step="year", stepmode="backward"),
+            dict(step="all", label="All"),
+        ],
+        bgcolor="#f8fafc",
+        activecolor="#0f766e",
+        font=dict(size=11),
+        x=0,
+        y=1.06,
+    )
+
+    fig.update_layout(
+        height=940,
+        margin=dict(l=12, r=130, t=78, b=20),
+        hovermode="x",
+        hoverlabel=dict(
+            bgcolor="rgba(255, 255, 255, 0.96)",
+            bordercolor="#cbd5e1",
+            font=dict(size=12, color="#0f172a"),
+            align="left",
+        ),
+        legend=dict(
+            orientation="h",
+            yanchor="bottom",
+            y=1.01,
+            xanchor="left",
+            x=0,
+            font=dict(size=11),
+        ),
+        plot_bgcolor="#ffffff",
+        xaxis3=dict(
+            rangeselector=rangeselector_cfg,
+            rangeslider=dict(
+                visible=True,
+                thickness=0.05,
+                bgcolor="#f1f5f9",
+                bordercolor="#cbd5e1",
+                borderwidth=1,
+            ),
+            type="date",
+        ),
+    )
+
+    # 跨圖對齊垂直十字線與網格
+    fig.update_xaxes(
+        type="date",
+        showgrid=True,
+        gridcolor="#f1f5f9",
+        showspikes=True,
+        spikemode="across",
+        spikesnap="cursor",
+        spikethickness=1,
+        spikecolor="#64748b",
+        spikedash="dot",
+    )
+    fig.update_yaxes(showgrid=True, gridcolor="#f1f5f9")
+    fig.update_yaxes(range=[0, 100], row=3, col=1)
+
+    return fig
+
+
+# --- Session State 初始化 ---
+if "symbol" not in st.session_state:
+    st.session_state["symbol"] = "0050"
+if "staff_years" not in st.session_state:
+    st.session_state["staff_years"] = 3.5
+
+# --- 頂部導覽與查詢列 ---
+st.title("📈 台股樂活五線譜・樂活通道・週KD 與回測系統")
+st.caption("全部以還原收盤價計算（含除權息與分割調整）｜支援台股上市櫃個股與 ETF")
+
+col_in, col_btn, col_quick = st.columns([2, 1, 5])
+with col_in:
+    input_sym = st.text_input(
+        "輸入股票或 ETF 代號",
+        value=st.session_state["symbol"],
+        placeholder="例如：0050、0056、2330",
+        label_visibility="collapsed",
+    )
+with col_btn:
+    if st.button("🔍 查詢", use_container_width=True, type="primary"):
+        st.session_state["symbol"] = input_sym.strip().upper()
+
+with col_quick:
+    quick_list = ["0050", "0056", "00878", "2330", "2317", "6669"]
+    q_cols = st.columns(len(quick_list))
+    for idx, q_sym in enumerate(quick_list):
+        if q_cols[idx].button(q_sym, use_container_width=True):
+            st.session_state["symbol"] = q_sym
+            st.rerun()
+
+active_symbol = st.session_state["symbol"]
+
+# --- 讀取資料與計算 ---
+try:
+    with st.spinner(f"正在載入 {active_symbol} 歷史還原股價與計算指標..."):
+        df_daily, resolved_ticker, display_name = fetch_stock_history(active_symbol, period="10y")
+        resonance = evaluate_resonance(df_daily)
+except Exception as exc:
+    st.error(f"無法載入「{active_symbol}」資料：{exc}")
+    st.stop()
+
+# --- 標的大標題與最新價格 ---
+latest_price = float(df_daily["Close"].iloc[-1])
+prev_price = float(df_daily["Close"].iloc[-2]) if len(df_daily) >= 2 else latest_price
+chg = latest_price - prev_price
+chg_pct = (chg / prev_price * 100.0) if prev_price > 0 else 0.0
+latest_date_str = df_daily.index[-1].strftime("%Y/%m/%d")
+base_code = resolved_ticker.split(".")[0]
+
+h_col1, h_col2 = st.columns([3, 2])
+with h_col1:
+    st.subheader(f"{base_code} {display_name}（{resolved_ticker}）")
+    chg_color = "#dc2626" if chg > 0 else ("#16a34a" if chg < 0 else "#475569")
+    st.markdown(
+        f"<span style='font-size:2rem;font-weight:800;'>{latest_price:.2f}</span> "
+        f"<span style='font-size:1rem;font-weight:600;color:{chg_color};'>"
+        f"({chg:+.2f} / {chg_pct:+.2f}%)</span> "
+        f"<span style='color:#64748b;font-size:0.9rem;'>{latest_date_str} 還原收盤價</span>",
+        unsafe_allow_html=True,
+    )
+with h_col2:
+    if resonance.is_resonant:
+        st.markdown(
+            f"<div style='text-align:right;padding-top:10px;'>"
+            f"<span class='badge-ok'>🔥 符合多週期共振買點（評分 {resonance.resonance_score}/5）</span>"
+            f"</div>",
+            unsafe_allow_html=True,
+        )
+    elif resonance.in_buy_zone:
+        st.markdown(
+            f"<div style='text-align:right;padding-top:10px;'>"
+            f"<span class='badge-warn'>👀 處於低位階，等待斜率或動能共振（評分 {resonance.resonance_score}/5）</span>"
+            f"</div>",
+            unsafe_allow_html=True,
+        )
+    else:
+        st.markdown(
+            f"<div style='text-align:right;padding-top:10px;'>"
+            f"<span class='badge-off'>⚪ 目前非低位階共振區（評分 {resonance.resonance_score}/5）</span>"
+            f"</div>",
+            unsafe_allow_html=True,
+        )
+
+st.divider()
+
+# --- 三個主要分頁：指標總覽與圖表 / 策略回測系統 / 每日掃描清單 ---
+tab_overview, tab_backtest, tab_scan = st.tabs(
+    ["📊 指標總覽與圖表", "🧪 策略回測系統（無未來函數）", "📡 每日掃描清單（ETF + 前300大）"]
+)
+
+with tab_overview:
+    # 區間選擇器
+    yr_options = [0.5, 1.0, 3.5, 5.0]
+    selected_years = st.radio(
+        "選擇樂活五線譜觀察區間",
+        options=yr_options,
+        index=yr_options.index(3.5),
+        format_func=lambda y: f"{y:g} 年",
+        horizontal=True,
+    )
+
+    try:
+        current_staff = compute_five_line(df_daily, years=selected_years)
+    except ValueError as e:
+        st.warning(str(e))
+        current_staff = resonance.staff_35y
+
+    # 四張核心摘要卡片
+    c1, c2, c3, c4 = st.columns(4)
+    with c1:
+        st.markdown(
+            f"""
+            <div class="metric-card">
+                <div class="metric-title">五線譜位置（{current_staff.years:g}年）</div>
+                <div class="metric-value">{current_staff.level_label}</div>
+                <div class="metric-sub">趨勢線 TL: {current_staff.latest_tl:.2f}｜變異係數 CV: {current_staff.cv_pct:.2f}%</div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+    with c2:
+        ch = resonance.channel
+        reclaim_txt = "｜🔥 剛站回通道內" if ch.just_reclaimed_lb else ""
+        st.markdown(
+            f"""
+            <div class="metric-card">
+                <div class="metric-title">樂活通道位置（4位階）</div>
+                <div class="metric-value">{ch.level_label}</div>
+                <div class="metric-sub">距上緣 {ch.dist_ub_pct:+.1f}%｜距下緣 {ch.dist_lb_pct:+.1f}%{reclaim_txt}</div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+    with c3:
+        kd = resonance.weekly_kd
+        st.markdown(
+            f"""
+            <div class="metric-card">
+                <div class="metric-title">週 KD（9週）</div>
+                <div class="metric-value">K {kd.latest_k:.1f} / D {kd.latest_d:.1f}</div>
+                <div class="metric-sub">{' · '.join(kd.status_tags)}</div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+    with c4:
+        slope_icon = "📈 正斜率" if current_staff.is_positive_slope else "📉 負斜率"
+        st.markdown(
+            f"""
+            <div class="metric-card">
+                <div class="metric-title">趨勢線斜率 & 解釋力 R²</div>
+                <div class="metric-value">R² = {current_staff.r_squared:.3f}</div>
+                <div class="metric-sub">{slope_icon}（年化 {current_staff.annual_slope_pct:+.1f}%）</div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+    # 多週期共振檢核表
+    with st.expander("🧭 多週期共振狀態總覽（0.5年 / 1年 / 3.5年）", expanded=True):
+        rows = []
+        for label, obj in [
+            ("0.5 年（短線）", resonance.staff_05y),
+            ("1.0 年（中短線）", resonance.staff_1y),
+            ("3.5 年（半循環基準）", resonance.staff_35y),
+        ]:
+            if obj is None:
+                continue
+            rows.append(
+                {
+                    "週期": label,
+                    "斜率方向": "🟢 正斜率 ↑" if obj.is_positive_slope else "🔴 負斜率 ↓",
+                    "年化斜率": f"{obj.annual_slope_pct:+.1f}%",
+                    "目前位階": obj.level_label,
+                    "R² 解釋力": f"{obj.r_squared:.3f}",
+                    "悲觀(-2SD)": f"{obj.latest_m2:.2f}",
+                    "相對悲觀(-1SD)": f"{obj.latest_m1:.2f}",
+                    "趨勢(TL)": f"{obj.latest_tl:.2f}",
+                }
+            )
+        st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
+        st.markdown(" **檢核說明：** " + " ｜ ".join(resonance.reasons))
+
+    # 三圖同步縮放 + 底部日期拉桿
+    st.caption("💡 提示：可直接框選任一圖表放大、點選左上角 `1M / 3M / 6M / YTD / 1Y / All`，或拖曳最底部日期拉桿，三張圖會同步縮放對齊。")
+    st.plotly_chart(
+        plot_synced_charts(
+            current_staff,
+            df_daily,
+            resonance.channel.df,
+            resonance.weekly_kd.df,
+            f"{base_code} {display_name}",
+        ),
+        use_container_width=True,
+    )
+
+with tab_backtest:
+    st.markdown("#### ⚙️ 策略參數設定（採用滾動視窗 Rolling Window，絕無未來函數）")
+
+    b_col1, b_col2, b_col3 = st.columns(3)
+    with b_col1:
+        strategy_label = st.selectbox(
+            "選擇回測策略",
+            options=[
+                "短天期正斜率波段（位階1買進 → 相對悲觀線賣出）",
+                "長天期金字塔分批（位階2建倉 / 位階1加碼 → 位階5/6停利）",
+            ],
+        )
+        is_short = strategy_label.startswith("短天期")
+        strategy_mode = "short_term" if is_short else "pyramid_long"
+
+    with b_col2:
+        if is_short:
+            bt_staff_years = st.radio("五線譜週期", [0.5, 1.0], index=1, format_func=lambda x: f"{x:g} 年", horizontal=True)
+            sell_target_label = st.selectbox(
+                "賣出目標線",
+                ["相對悲觀線 (-1SD)", "趨勢線 (TL)", "相對樂觀線 (+1SD)"],
+                index=0,
+            )
+            sell_map = {
+                "相對悲觀線 (-1SD)": "TL_M1",
+                "趨勢線 (TL)": "TL",
+                "相對樂觀線 (+1SD)": "TL_P1",
+            }
+            short_sell_target = sell_map[sell_target_label]
+            tier2_pct, tier1_pct, pyramid_sell_mode = 30.0, 70.0, "split_5_6"
+        else:
+            bt_staff_years = 3.5
+            st.info("使用 3.5 年五線譜作為長天期金字塔基準")
+            tier2_pct = st.slider("位階 2（-2SD ~ -1SD）初次投入資金比例 (%)", 10, 70, 30, 5)
+            tier1_pct = float(100 - tier2_pct)
+            st.caption(f"位階 1（-2SD 以下）加碼剩餘比例：{tier1_pct:.0f}%")
+            p_sell_label = st.selectbox(
+                "停利出場方式",
+                ["分批停利（位階5賣50%，位階6全賣）", "觸及位階 5（+1SD）全數賣出", "觸及位階 6（+2SD）全數賣出"],
+            )
+            p_sell_map = {
+                "分批停利（位階5賣50%，位階6全賣）": "split_5_6",
+                "觸及位階 5（+1SD）全數賣出": "all_5",
+                "觸及位階 6（+2SD）全數賣出": "all_6",
+            }
+            pyramid_sell_mode = p_sell_map[p_sell_label]
+            short_sell_target = "TL_M1"
+
+    with b_col3:
+        bt_years = st.slider("回測期間（年）", 1, 7, 5)
+        init_cap = st.number_input("初始資金（新台幣）", min_value=100_000, max_value=100_000_000, value=1_000_000, step=100_000)
+        req_pos_slope = st.checkbox("僅在五線譜呈「正斜率」時買進", value=True)
+        use_ch_filter = st.checkbox("啟用樂活通道濾網（跌破下緣時暫停買進）", value=False)
+        use_kd_filter = st.checkbox("啟用週 KD 濾網（K < 35 或黃金交叉才買）", value=False)
+
+    try:
+        bt_res = run_backtest(
+            df_daily=df_daily,
+            strategy_mode=strategy_mode,
+            staff_years=bt_staff_years,
+            backtest_years=float(bt_years),
+            initial_capital=float(init_cap),
+            use_channel_filter=use_ch_filter,
+            use_kd_filter=use_kd_filter,
+            require_positive_slope=req_pos_slope,
+            short_sell_target=short_sell_target,
+            tier2_alloc_pct=float(tier2_pct),
+            tier1_alloc_pct=float(tier1_pct),
+            pyramid_sell_mode=pyramid_sell_mode,
+        )
+
+        # 績效摘要指標
+        m1, m2, m3, m4 = st.columns(4)
+        m1.metric(
+            "策略總報酬率",
+            f"{bt_res.total_return_pct:+.2f}%",
+            delta=f"對比買進持有 {bt_res.benchmark_return_pct:+.2f}%",
+        )
+        m2.metric(
+            "策略年化報酬 (CAGR)",
+            f"{bt_res.cagr_pct:+.2f}%",
+            delta=f"買進持有 {bt_res.benchmark_cagr_pct:+.2f}%",
+        )
+        m3.metric(
+            "最大回撤 (MDD)",
+            f"{bt_res.max_drawdown_pct:.2f}%",
+            delta=f"買進持有 {bt_res.benchmark_mdd_pct:.2f}%",
+            delta_color="inverse",
+        )
+        m4.metric(
+            "勝率 / 交易次數",
+            f"{bt_res.win_rate_pct:.1f}%",
+            delta=f"共 {bt_res.trade_count} 筆買賣（{bt_res.total_round_trips} 次已平倉）",
+        )
+
+        # 資金曲線比較圖
+        eq_df = bt_res.equity_curve
+        fig_eq = go.Figure()
+        fig_eq.add_trace(
+            go.Scatter(
+                x=eq_df.index,
+                y=eq_df["StrategyEquity"],
+                mode="lines",
+                name="策略總資產",
+                line=dict(color="#0f766e", width=2.4),
+            )
+        )
+        fig_eq.add_trace(
+            go.Scatter(
+                x=eq_df.index,
+                y=eq_df["BenchmarkEquity"],
+                mode="lines",
+                name="買進並持有 (Buy & Hold)",
+                line=dict(color="#94a3b8", width=1.8, dash="dash"),
+            )
+        )
+        fig_eq.update_layout(
+            title="資金曲線比較（已計入手續費 0.1425% 與證交稅 0.3%）",
+            height=360,
+            margin=dict(l=12, r=12, t=42, b=12),
+            hovermode="x unified",
+            legend=dict(orientation="h", yanchor="bottom", y=1.01, xanchor="left", x=0),
+            plot_bgcolor="#ffffff",
+        )
+        st.plotly_chart(fig_eq, use_container_width=True)
+
+        # 買賣訊號點位圖
+        fig_sig = go.Figure()
+        fig_sig.add_trace(
+            go.Scatter(
+                x=eq_df.index,
+                y=eq_df["Close"],
+                mode="lines",
+                name="還原收盤價",
+                line=dict(color="#334155", width=1.8),
+            )
+        )
+        buys = [t for t in bt_res.trades if t.action == "買進"]
+        sells = [t for t in bt_res.trades if t.action == "賣出"]
+        if buys:
+            fig_sig.add_trace(
+                go.Scatter(
+                    x=[t.date for t in buys],
+                    y=[t.price for t in buys],
+                    mode="markers",
+                    name="買進訊號",
+                    marker=dict(symbol="triangle-up", size=12, color="#dc2626"),
+                    text=[t.reason for t in buys],
+                    hovertemplate="%{x|%Y/%m/%d}<br>買進: %{y:.2f}<br>%{text}<extra></extra>",
+                )
+            )
+        if sells:
+            fig_sig.add_trace(
+                go.Scatter(
+                    x=[t.date for t in sells],
+                    y=[t.price for t in sells],
+                    mode="markers",
+                    name="賣出訊號",
+                    marker=dict(symbol="triangle-down", size=12, color="#16a34a"),
+                    text=[t.reason for t in sells],
+                    hovertemplate="%{x|%Y/%m/%d}<br>賣出: %{y:.2f}<br>%{text}<extra></extra>",
+                )
+            )
+        fig_sig.update_layout(
+            title="歷史買賣點位標記",
+            height=320,
+            margin=dict(l=12, r=12, t=42, b=12),
+            hovermode="x unified",
+            legend=dict(orientation="h", yanchor="bottom", y=1.01, xanchor="left", x=0),
+            plot_bgcolor="#ffffff",
+        )
+        st.plotly_chart(fig_sig, use_container_width=True)
+
+        # 交易明細表
+        with st.expander(f"📋 交易明細紀錄（共 {len(bt_res.trades)} 筆）", expanded=False):
+            if bt_res.trades:
+                trade_rows = [
+                    {
+                        "日期": t.date.strftime("%Y/%m/%d"),
+                        "動作": "🔴 買進" if t.action == "買進" else "🟢 賣出",
+                        "原因": t.reason,
+                        "成交價": round(t.price, 2),
+                        "股數": round(t.shares, 1),
+                        "成交金額": f"{t.amount:,.0f}",
+                        "當時位階": f"位階 {t.level}",
+                        "交易後總資產": f"{t.equity_after:,.0f}",
+                    }
+                    for t in bt_res.trades
+                ]
+                st.dataframe(pd.DataFrame(trade_rows), use_container_width=True, hide_index=True)
+            else:
+                st.info("此條件設定在回測期間內未觸發任何買賣訊號，可嘗試放寬濾網或拉長回測年數。")
+
+    except Exception as exc:
+        st.warning(f"回測執行失敗：{exc}")
+
+with tab_scan:
+    st.markdown("#### 📡 全市場台股 ETF ＋ 市值前 300 大每日掃描總覽")
+    s_top1, s_top2 = st.columns([3, 1])
+    with s_top1:
+        st.caption("資料來源：每日 13:00（盤中預警）與 14:30（收盤校正）由 GitHub Actions 自動更新，亦可於本機手動立即掃描。")
+    with s_top2:
+        if st.button("🔄 立即掃描全市場", use_container_width=True):
+            with st.spinner("正在批次抓取並計算全市場 ETF 與市值前 300 大（約需 30~60 秒）..."):
+                run_batch_scan(top_n_stocks=300)
+            st.success("掃描完成！")
+            st.rerun()
+
+    if not Path(LATEST_SCAN_PATH).exists():
+        st.info("尚未產生全市場掃描紀錄，請點擊右上角「🔄 立即掃描全市場」按鈕建立第一份掃描報告。")
+    else:
+        scan_data = json.loads(Path(LATEST_SCAN_PATH).read_text(encoding="utf-8"))
+        scan_items = scan_data.get("items", [])
+
+        sm1, sm2, sm3, sm4 = st.columns(4)
+        sm1.metric("最後掃描時間", scan_data.get("scan_time", "-").split(" ")[0], delta=scan_data.get("scan_time", "-").split(" ")[-1])
+        sm2.metric("有效評估檔數", f"{scan_data.get('evaluated_count', 0)} 檔")
+        sm3.metric("🔥 多週期共振買點", f"{scan_data.get('resonant_count', 0)} 檔")
+        sm4.metric("⚡ 短天期正斜率位階1", f"{scan_data.get('short_buy_count', 0)} 檔")
+
+        f_col1, f_col2, f_col3 = st.columns([1.2, 1.8, 1.5])
+        with f_col1:
+            type_filter = st.radio("標的類型", ["全部", "僅 ETF", "僅個股"], horizontal=True)
+        with f_col2:
+            sig_filter = st.selectbox(
+                "訊號條件篩選",
+                [
+                    "🔥 3.5Y 多週期共振買點",
+                    "⚡ 短天期(0.5Y/1Y)正斜率位階 1",
+                    "💎 3.5Y 正斜率且位階 1 或 2",
+                    "📋 顯示全部掃描結果",
+                ],
+                index=0,
+            )
+        with f_col3:
+            min_r2 = st.slider("3.5Y 最小 R² 解釋力門檻", 0.0, 0.9, 0.5, 0.05)
+
+        filtered = []
+        for it in scan_items:
+            if type_filter == "僅 ETF" and it.get("type") != "ETF":
+                continue
+            if type_filter == "僅個股" and it.get("type") != "STOCK":
+                continue
+            if it.get("staff_35y_r2", 0) < min_r2:
+                continue
+            if sig_filter.startswith("🔥") and not it.get("is_resonant"):
+                continue
+            if sig_filter.startswith("⚡") and not it.get("is_short_buy"):
+                continue
+            if sig_filter.startswith("💎") and not (
+                it.get("staff_35y_pos_slope") and it.get("staff_35y_level") in (1, 2)
+            ):
+                continue
+            filtered.append(it)
+
+        st.caption(f"符合條件共 **{len(filtered)}** 檔")
+        if filtered:
+            df_show = pd.DataFrame(
+                [
+                    {
+                        "代號": x["code"],
+                        "名稱": x["name"],
+                        "類型": x["type"],
+                        "現價": x["close"],
+                        "3.5Y位階": f"位階 {x['staff_35y_level']}",
+                        "3.5Y斜率": "🟢 正" if x["staff_35y_pos_slope"] else "🔴 負",
+                        "R²": x["staff_35y_r2"],
+                        "1Y斜率": "🟢 正" if x.get("staff_1y_pos_slope") else "🔴 負",
+                        "0.5Y斜率": "🟢 正" if x.get("staff_05y_pos_slope") else "🔴 負",
+                        "樂活通道": f"位階 {x['channel_level']}" + (" (剛站回)" if x.get("channel_just_reclaimed") else ""),
+                        "週K/D": f"{x['week_k']:.1f} / {x['week_d']:.1f}",
+                        "共振": "🔥 是" if x["is_resonant"] else "-",
+                        "評分": f"{x['resonance_score']}/5",
+                    }
+                    for x in filtered
+                ]
+            )
+            st.dataframe(df_show, use_container_width=True, hide_index=True)
+
+            # 一鍵切換查看明細
+            jump_col1, jump_col2 = st.columns([3, 1])
+            with jump_col1:
+                pick_code = st.selectbox(
+                    "快速跳轉查看單檔完整圖表與回測",
+                    options=[f"{x['code']} {x['name']}" for x in filtered],
+                )
+            with jump_col2:
+                st.write("")
+                st.write("")
+                if st.button("📈 切換到此標的", use_container_width=True, type="primary"):
+                    st.session_state["symbol"] = pick_code.split(" ")[0]
+                    st.rerun()
+        else:
+            st.info("目前篩選條件下無符合標的，可試著調低 R² 門檻或切換篩選條件。")

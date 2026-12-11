@@ -1,0 +1,4734 @@
+{
+  "stats": {
+    "etf_count": 375,
+    "stock_count": 300,
+    "total_count": 675
+  },
+  "items": [
+    {
+      "code": "00400A",
+      "ticker": "00400A.TW",
+      "name": "主動國泰動能高息",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00401A",
+      "ticker": "00401A.TW",
+      "name": "主動摩根台灣鑫收",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00402A",
+      "ticker": "00402A.TW",
+      "name": "主動安聯美國科技",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00403A",
+      "ticker": "00403A.TW",
+      "name": "主動統一升級50",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00404A",
+      "ticker": "00404A.TW",
+      "name": "主動聯博動能50",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00405A",
+      "ticker": "00405A.TW",
+      "name": "主動富邦台灣龍耀",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00406A",
+      "ticker": "00406A.TW",
+      "name": "主動中信台灣收益",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00407A",
+      "ticker": "00407A.TW",
+      "name": "主動凱基台灣",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00408A",
+      "ticker": "00408A.TW",
+      "name": "主動第一金優股息",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00409A",
+      "ticker": "00409A.TW",
+      "name": "主動復華全球50",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00410A",
+      "ticker": "00410A.TW",
+      "name": "主動永豐科技趨勢",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00411A",
+      "ticker": "00411A.TWO",
+      "name": "主動統一前沿科技",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00412A",
+      "ticker": "00412A.TW",
+      "name": "主動安聯亞半導體",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00413A",
+      "ticker": "00413A.TW",
+      "name": "主動玉山關鍵科技",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00415A",
+      "ticker": "00415A.TW",
+      "name": "主動群益核心50",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00416A",
+      "ticker": "00416A.TW",
+      "name": "主動台新臺灣中小",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00418A",
+      "ticker": "00418A.TW",
+      "name": "主動復華台灣新星",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00419A",
+      "ticker": "00419A.TW",
+      "name": "主動施羅德AI台股",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00420A",
+      "ticker": "00420A.TW",
+      "name": "主動野村亞洲科技",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00421A",
+      "ticker": "00421A.TW",
+      "name": "主動摩根日本鑫收",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00422A",
+      "ticker": "00422A.TW",
+      "name": "主動摩根歐洲鑫收",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00423A",
+      "ticker": "00423A.TW",
+      "name": "主動聯博全球高息",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00425A",
+      "ticker": "00425A.TW",
+      "name": "主動聯博未來龍頭",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "0050",
+      "ticker": "0050.TW",
+      "name": "元大台灣50",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "0051",
+      "ticker": "0051.TW",
+      "name": "元大中型100",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "0052",
+      "ticker": "0052.TW",
+      "name": "富邦科技",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "0053",
+      "ticker": "0053.TW",
+      "name": "元大科技市值",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "0055",
+      "ticker": "0055.TW",
+      "name": "元大MSCI金融",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "0056",
+      "ticker": "0056.TW",
+      "name": "元大高股息",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "0057",
+      "ticker": "0057.TW",
+      "name": "富邦摩台",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "0061",
+      "ticker": "0061.TW",
+      "name": "元大寶滬深",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "006201",
+      "ticker": "006201.TWO",
+      "name": "元大富櫃50",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "006203",
+      "ticker": "006203.TW",
+      "name": "元大MSCI台灣",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "006204",
+      "ticker": "006204.TW",
+      "name": "永豐臺灣加權",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "006205",
+      "ticker": "006205.TW",
+      "name": "富邦上証",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "006206",
+      "ticker": "006206.TW",
+      "name": "元大上證50",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "006207",
+      "ticker": "006207.TW",
+      "name": "復華滬深",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "006208",
+      "ticker": "006208.TW",
+      "name": "富邦台50",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00625K",
+      "ticker": "00625K.TW",
+      "name": "富邦上証+R",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00631L",
+      "ticker": "00631L.TW",
+      "name": "元大台灣50正2",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00632R",
+      "ticker": "00632R.TW",
+      "name": "元大台灣50反1",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00633L",
+      "ticker": "00633L.TW",
+      "name": "富邦上証正2",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00634R",
+      "ticker": "00634R.TW",
+      "name": "富邦上証反1",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00635U",
+      "ticker": "00635U.TW",
+      "name": "期元大S&P黃金",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00636",
+      "ticker": "00636.TW",
+      "name": "國泰中國A50",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00636K",
+      "ticker": "00636K.TW",
+      "name": "國泰中國A50+U",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00637L",
+      "ticker": "00637L.TW",
+      "name": "元大滬深300正2",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00638R",
+      "ticker": "00638R.TW",
+      "name": "元大滬深300反1",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00639",
+      "ticker": "00639.TW",
+      "name": "富邦深100",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00640L",
+      "ticker": "00640L.TW",
+      "name": "富邦日本正2",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00641R",
+      "ticker": "00641R.TW",
+      "name": "富邦日本反1",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00642U",
+      "ticker": "00642U.TW",
+      "name": "期元大S&P石油",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00643",
+      "ticker": "00643.TW",
+      "name": "群益深証中小",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00643K",
+      "ticker": "00643K.TW",
+      "name": "群益深証中小+R",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00645",
+      "ticker": "00645.TW",
+      "name": "富邦日本",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00646",
+      "ticker": "00646.TW",
+      "name": "元大S&P500",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00647L",
+      "ticker": "00647L.TW",
+      "name": "元大S&P500正2",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00648R",
+      "ticker": "00648R.TW",
+      "name": "元大S&P500反1",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00650L",
+      "ticker": "00650L.TW",
+      "name": "復華香港正2",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00651R",
+      "ticker": "00651R.TW",
+      "name": "復華香港反1",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00652",
+      "ticker": "00652.TW",
+      "name": "富邦印度",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00653L",
+      "ticker": "00653L.TW",
+      "name": "富邦印度正2",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00654R",
+      "ticker": "00654R.TW",
+      "name": "富邦印度反1",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00655L",
+      "ticker": "00655L.TW",
+      "name": "國泰中國A50正2",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00656R",
+      "ticker": "00656R.TW",
+      "name": "國泰中國A50反1",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00657",
+      "ticker": "00657.TW",
+      "name": "國泰日經225",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00657K",
+      "ticker": "00657K.TW",
+      "name": "國泰日經225+U",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00660",
+      "ticker": "00660.TW",
+      "name": "元大歐洲50",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00661",
+      "ticker": "00661.TW",
+      "name": "元大日經225",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00662",
+      "ticker": "00662.TW",
+      "name": "富邦NASDAQ",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00663L",
+      "ticker": "00663L.TW",
+      "name": "國泰臺灣加權正2",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00664R",
+      "ticker": "00664R.TW",
+      "name": "國泰臺灣加權反1",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00665L",
+      "ticker": "00665L.TW",
+      "name": "富邦恒生國企正2",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00666R",
+      "ticker": "00666R.TW",
+      "name": "富邦恒生國企反1",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00668",
+      "ticker": "00668.TW",
+      "name": "國泰美國道瓊",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00668K",
+      "ticker": "00668K.TW",
+      "name": "國泰美國道瓊+U",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00669R",
+      "ticker": "00669R.TW",
+      "name": "國泰美國道瓊反1",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00670L",
+      "ticker": "00670L.TW",
+      "name": "富邦NASDAQ正2",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00671R",
+      "ticker": "00671R.TW",
+      "name": "富邦NASDAQ反1",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00673R",
+      "ticker": "00673R.TW",
+      "name": "期元大S&P原油反1",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00674R",
+      "ticker": "00674R.TW",
+      "name": "期元大S&P黃金反1",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00675L",
+      "ticker": "00675L.TW",
+      "name": "富邦臺灣加權正2",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00676R",
+      "ticker": "00676R.TW",
+      "name": "富邦臺灣加權反1",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00678",
+      "ticker": "00678.TW",
+      "name": "群益那斯達克生技",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00679B",
+      "ticker": "00679B.TWO",
+      "name": "元大美債20年",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00680L",
+      "ticker": "00680L.TW",
+      "name": "元大美債20正2",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00681R",
+      "ticker": "00681R.TW",
+      "name": "元大美債20反1",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00682U",
+      "ticker": "00682U.TW",
+      "name": "期元大美元指數",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00683L",
+      "ticker": "00683L.TW",
+      "name": "期元大美元指正2",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00684R",
+      "ticker": "00684R.TW",
+      "name": "期元大美元指反1",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00685L",
+      "ticker": "00685L.TW",
+      "name": "群益臺灣加權正2",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00686R",
+      "ticker": "00686R.TW",
+      "name": "群益臺灣加權反1",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00687B",
+      "ticker": "00687B.TWO",
+      "name": "國泰20年美債",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00687C",
+      "ticker": "00687C.TWO",
+      "name": "國泰20年美債+櫃U",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00688L",
+      "ticker": "00688L.TW",
+      "name": "國泰20年美債正2",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00689R",
+      "ticker": "00689R.TW",
+      "name": "國泰20年美債反1",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00690",
+      "ticker": "00690.TW",
+      "name": "兆豐藍籌30",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00692",
+      "ticker": "00692.TW",
+      "name": "富邦公司治理",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00693U",
+      "ticker": "00693U.TW",
+      "name": "期街口S&P黃豆",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00694B",
+      "ticker": "00694B.TWO",
+      "name": "富邦美債1-3",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00695B",
+      "ticker": "00695B.TWO",
+      "name": "富邦美債7-10",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00696B",
+      "ticker": "00696B.TWO",
+      "name": "富邦美債20年",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00697B",
+      "ticker": "00697B.TWO",
+      "name": "元大美債7-10",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00700",
+      "ticker": "00700.TW",
+      "name": "富邦恒生國企",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00701",
+      "ticker": "00701.TW",
+      "name": "國泰股利精選30",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00702",
+      "ticker": "00702.TW",
+      "name": "國泰標普低波高息",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00703",
+      "ticker": "00703.TW",
+      "name": "台新MSCI中國",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00706L",
+      "ticker": "00706L.TW",
+      "name": "期元大S&P日圓正2",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00707R",
+      "ticker": "00707R.TW",
+      "name": "期元大S&P日圓反1",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00708L",
+      "ticker": "00708L.TW",
+      "name": "期元大S&P黃金正2",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00709",
+      "ticker": "00709.TW",
+      "name": "富邦歐洲",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00710B",
+      "ticker": "00710B.TW",
+      "name": "復華彭博非投等債",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00711B",
+      "ticker": "00711B.TW",
+      "name": "復華彭博新興債",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00712",
+      "ticker": "00712.TW",
+      "name": "復華富時不動產",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00713",
+      "ticker": "00713.TW",
+      "name": "元大台灣高息低波",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00714",
+      "ticker": "00714.TW",
+      "name": "群益道瓊美國地產",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00715L",
+      "ticker": "00715L.TW",
+      "name": "期街口布蘭特正2",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00717",
+      "ticker": "00717.TW",
+      "name": "富邦美國特別股",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00719B",
+      "ticker": "00719B.TWO",
+      "name": "元大美債1-3",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00720B",
+      "ticker": "00720B.TWO",
+      "name": "元大投資級公司債",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00722B",
+      "ticker": "00722B.TWO",
+      "name": "群益投資級電信債",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00723B",
+      "ticker": "00723B.TWO",
+      "name": "群益投資級科技債",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00724B",
+      "ticker": "00724B.TWO",
+      "name": "群益投資級金融債",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00725B",
+      "ticker": "00725B.TWO",
+      "name": "國泰投資級公司債",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00726B",
+      "ticker": "00726B.TWO",
+      "name": "國泰新興投等債",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00727B",
+      "ticker": "00727B.TWO",
+      "name": "國泰優選非投等債",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00728",
+      "ticker": "00728.TW",
+      "name": "第一金工業30",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00730",
+      "ticker": "00730.TW",
+      "name": "富邦臺灣優質高息",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00731",
+      "ticker": "00731.TW",
+      "name": "復華富時高息低波",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00733",
+      "ticker": "00733.TW",
+      "name": "富邦臺灣中小",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00734B",
+      "ticker": "00734B.TWO",
+      "name": "台新JPM新興債",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00735",
+      "ticker": "00735.TW",
+      "name": "國泰臺韓科技",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00736",
+      "ticker": "00736.TW",
+      "name": "國泰新興市場",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00737",
+      "ticker": "00737.TW",
+      "name": "國泰AI機器人",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00738U",
+      "ticker": "00738U.TW",
+      "name": "期元大道瓊白銀",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00739",
+      "ticker": "00739.TW",
+      "name": "元大MSCI A股",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00740B",
+      "ticker": "00740B.TWO",
+      "name": "富邦全球投等債",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00741B",
+      "ticker": "00741B.TWO",
+      "name": "富邦全球非投等債",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00746B",
+      "ticker": "00746B.TWO",
+      "name": "富邦A級公司債",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00749B",
+      "ticker": "00749B.TWO",
+      "name": "凱基新興債10+",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00750B",
+      "ticker": "00750B.TWO",
+      "name": "凱基科技債10+",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00751B",
+      "ticker": "00751B.TWO",
+      "name": "元大AAA至A公司債",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00752",
+      "ticker": "00752.TW",
+      "name": "中信中國50",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00753L",
+      "ticker": "00753L.TW",
+      "name": "中信中國50正2",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00754B",
+      "ticker": "00754B.TWO",
+      "name": "群益AAA-AA公司債",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00755B",
+      "ticker": "00755B.TWO",
+      "name": "群益投資級公用債",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00756B",
+      "ticker": "00756B.TWO",
+      "name": "群益投等新興公債",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00757",
+      "ticker": "00757.TW",
+      "name": "統一FANG+",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00758B",
+      "ticker": "00758B.TWO",
+      "name": "復華能源債",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00759B",
+      "ticker": "00759B.TWO",
+      "name": "復華製藥債",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00760B",
+      "ticker": "00760B.TWO",
+      "name": "復華新興企業債",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00761B",
+      "ticker": "00761B.TWO",
+      "name": "國泰A級公司債",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00762",
+      "ticker": "00762.TW",
+      "name": "元大全球AI",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00763U",
+      "ticker": "00763U.TW",
+      "name": "期街口道瓊銅",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00764B",
+      "ticker": "00764B.TWO",
+      "name": "群益25年美債",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00768B",
+      "ticker": "00768B.TWO",
+      "name": "復華20年美債",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00770",
+      "ticker": "00770.TW",
+      "name": "國泰北美科技",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00771",
+      "ticker": "00771.TW",
+      "name": "元大US高息特別股",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00772B",
+      "ticker": "00772B.TWO",
+      "name": "中信高評級公司債",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00773B",
+      "ticker": "00773B.TWO",
+      "name": "中信優先金融債",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00775B",
+      "ticker": "00775B.TW",
+      "name": "台新投等債15+",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00777B",
+      "ticker": "00777B.TWO",
+      "name": "凱基AAA至A公司債",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00778B",
+      "ticker": "00778B.TWO",
+      "name": "凱基金融債20+",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00779B",
+      "ticker": "00779B.TWO",
+      "name": "凱基美債25+",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00780B",
+      "ticker": "00780B.TWO",
+      "name": "國泰A級金融債",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00781B",
+      "ticker": "00781B.TWO",
+      "name": "國泰A級科技債",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00782B",
+      "ticker": "00782B.TWO",
+      "name": "國泰A級公用債",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00783",
+      "ticker": "00783.TW",
+      "name": "富邦中証500",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00785B",
+      "ticker": "00785B.TWO",
+      "name": "富邦金融投等債",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00786B",
+      "ticker": "00786B.TWO",
+      "name": "元大10年IG銀行債",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00787B",
+      "ticker": "00787B.TWO",
+      "name": "元大10年IG醫療債",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00788B",
+      "ticker": "00788B.TWO",
+      "name": "元大10年IG電能債",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00789B",
+      "ticker": "00789B.TWO",
+      "name": "復華公司債A3",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00791B",
+      "ticker": "00791B.TWO",
+      "name": "復華信用債1-5",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00792B",
+      "ticker": "00792B.TWO",
+      "name": "群益A級公司債",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00795B",
+      "ticker": "00795B.TWO",
+      "name": "中信美國公債20年",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00799B",
+      "ticker": "00799B.TWO",
+      "name": "國泰A級醫療債",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00830",
+      "ticker": "00830.TW",
+      "name": "國泰費城半導體",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00834B",
+      "ticker": "00834B.TWO",
+      "name": "第一金金融債10+",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00836B",
+      "ticker": "00836B.TWO",
+      "name": "永豐10年A公司債",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00840B",
+      "ticker": "00840B.TWO",
+      "name": "凱基IG精選15+",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00841B",
+      "ticker": "00841B.TWO",
+      "name": "凱基AAA-AA公司債",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00842B",
+      "ticker": "00842B.TWO",
+      "name": "台新美元銀行債",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00844B",
+      "ticker": "00844B.TWO",
+      "name": "台新15年IG金融債",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00845B",
+      "ticker": "00845B.TWO",
+      "name": "富邦新興投等債",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00846B",
+      "ticker": "00846B.TWO",
+      "name": "富邦歐洲銀行債",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00848B",
+      "ticker": "00848B.TWO",
+      "name": "中信新興亞洲債",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00849B",
+      "ticker": "00849B.TWO",
+      "name": "中信EM主權債0-5",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00850",
+      "ticker": "00850.TW",
+      "name": "元大臺灣ESG永續",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00851",
+      "ticker": "00851.TW",
+      "name": "台新全球AI",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00852L",
+      "ticker": "00852L.TW",
+      "name": "國泰美國道瓊正2",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00853B",
+      "ticker": "00853B.TWO",
+      "name": "統一美債10年Aa-A",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00856B",
+      "ticker": "00856B.TWO",
+      "name": "永豐1-3年美公債",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00857B",
+      "ticker": "00857B.TWO",
+      "name": "永豐20年美公債",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00858",
+      "ticker": "00858.TWO",
+      "name": "永豐美國500大",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00859B",
+      "ticker": "00859B.TWO",
+      "name": "群益0-1年美債",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00860B",
+      "ticker": "00860B.TWO",
+      "name": "群益1-5Y投資級債",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00861",
+      "ticker": "00861.TW",
+      "name": "元大全球未來通訊",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00862B",
+      "ticker": "00862B.TWO",
+      "name": "中信投資級公司債",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00863B",
+      "ticker": "00863B.TWO",
+      "name": "中信全球電信債",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00864B",
+      "ticker": "00864B.TWO",
+      "name": "中信美國公債0-1",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00865B",
+      "ticker": "00865B.TW",
+      "name": "國泰US短期公債",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00867B",
+      "ticker": "00867B.TWO",
+      "name": "台新A-BBB電信債",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00870B",
+      "ticker": "00870B.TWO",
+      "name": "元大15年EM主權債",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00875",
+      "ticker": "00875.TW",
+      "name": "國泰網路資安",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00876",
+      "ticker": "00876.TW",
+      "name": "元大全球5G",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00877",
+      "ticker": "00877.TWO",
+      "name": "復華中國5G",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00878",
+      "ticker": "00878.TW",
+      "name": "國泰永續高股息",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00881",
+      "ticker": "00881.TW",
+      "name": "國泰台灣科技龍頭",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00882",
+      "ticker": "00882.TW",
+      "name": "中信中國高股息",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00884B",
+      "ticker": "00884B.TWO",
+      "name": "中信低碳新興債",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00885",
+      "ticker": "00885.TW",
+      "name": "富邦越南",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00886",
+      "ticker": "00886.TWO",
+      "name": "永豐美國科技",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00887",
+      "ticker": "00887.TWO",
+      "name": "永豐中國科技50大",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00888",
+      "ticker": "00888.TWO",
+      "name": "永豐台灣ESG",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00890B",
+      "ticker": "00890B.TWO",
+      "name": "凱基ESG BBB債15+",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00891",
+      "ticker": "00891.TW",
+      "name": "中信關鍵半導體",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00892",
+      "ticker": "00892.TW",
+      "name": "富邦台灣半導體",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00893",
+      "ticker": "00893.TW",
+      "name": "國泰智能電動車",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00894",
+      "ticker": "00894.TW",
+      "name": "中信小資高價30",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00895",
+      "ticker": "00895.TW",
+      "name": "富邦未來車",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00896",
+      "ticker": "00896.TW",
+      "name": "中信綠能及電動車",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00897",
+      "ticker": "00897.TW",
+      "name": "富邦基因免疫生技",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00898",
+      "ticker": "00898.TW",
+      "name": "國泰基因免疫革命",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00899",
+      "ticker": "00899.TW",
+      "name": "FT潔淨能源",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00900",
+      "ticker": "00900.TW",
+      "name": "富邦特選高股息30",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00901",
+      "ticker": "00901.TW",
+      "name": "永豐智能車供應鏈",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00902",
+      "ticker": "00902.TW",
+      "name": "中信電池及儲能",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00903",
+      "ticker": "00903.TW",
+      "name": "富邦元宇宙",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00904",
+      "ticker": "00904.TW",
+      "name": "台新臺灣半導體30",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00905",
+      "ticker": "00905.TW",
+      "name": "FT臺灣Smart",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00907",
+      "ticker": "00907.TW",
+      "name": "永豐優息存股",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00908",
+      "ticker": "00908.TW",
+      "name": "富邦入息REITs+",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00909",
+      "ticker": "00909.TW",
+      "name": "國泰數位支付服務",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00910",
+      "ticker": "00910.TW",
+      "name": "第一金太空衛星",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00911",
+      "ticker": "00911.TW",
+      "name": "兆豐洲際半導體",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00912",
+      "ticker": "00912.TW",
+      "name": "中信臺灣智慧50",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00913",
+      "ticker": "00913.TW",
+      "name": "兆豐台灣晶圓製造",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00915",
+      "ticker": "00915.TW",
+      "name": "凱基優選高股息30",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00916",
+      "ticker": "00916.TW",
+      "name": "國泰全球品牌50",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00917",
+      "ticker": "00917.TW",
+      "name": "中信特選金融",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00918",
+      "ticker": "00918.TW",
+      "name": "大華優利高填息30",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00919",
+      "ticker": "00919.TW",
+      "name": "群益台灣精選高息",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00920",
+      "ticker": "00920.TW",
+      "name": "富邦ESG綠色電力",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00921",
+      "ticker": "00921.TW",
+      "name": "兆豐龍頭等權重",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00922",
+      "ticker": "00922.TW",
+      "name": "國泰台灣領袖50",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00923",
+      "ticker": "00923.TW",
+      "name": "群益台ESG低碳50",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00924",
+      "ticker": "00924.TW",
+      "name": "復華S&P500成長",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00926",
+      "ticker": "00926.TW",
+      "name": "凱基全球菁英55",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00927",
+      "ticker": "00927.TW",
+      "name": "群益半導體收益",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00928",
+      "ticker": "00928.TWO",
+      "name": "中信上櫃ESG 30",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00929",
+      "ticker": "00929.TW",
+      "name": "復華台灣科技優息",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00930",
+      "ticker": "00930.TW",
+      "name": "永豐ESG低碳高息",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00931B",
+      "ticker": "00931B.TWO",
+      "name": "統一美債20年",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00932",
+      "ticker": "00932.TW",
+      "name": "兆豐永續高息等權",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00933B",
+      "ticker": "00933B.TWO",
+      "name": "國泰10Y+金融債",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00934",
+      "ticker": "00934.TW",
+      "name": "中信成長高股息",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00935",
+      "ticker": "00935.TW",
+      "name": "野村臺灣新科技50",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00936",
+      "ticker": "00936.TW",
+      "name": "台新永續高息中小",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00937B",
+      "ticker": "00937B.TWO",
+      "name": "群益ESG投等債20+",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00938",
+      "ticker": "00938.TW",
+      "name": "凱基優選30",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00939",
+      "ticker": "00939.TW",
+      "name": "統一台灣高息動能",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00940",
+      "ticker": "00940.TW",
+      "name": "元大台灣價值高息",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00941",
+      "ticker": "00941.TW",
+      "name": "中信上游半導體",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00942B",
+      "ticker": "00942B.TWO",
+      "name": "台新美A公司債20+",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00943",
+      "ticker": "00943.TW",
+      "name": "兆豐電子高息等權",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00944",
+      "ticker": "00944.TW",
+      "name": "野村趨勢動能高息",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00945B",
+      "ticker": "00945B.TW",
+      "name": "凱基美國非投等債",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00946",
+      "ticker": "00946.TW",
+      "name": "群益科技高息成長",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00947",
+      "ticker": "00947.TW",
+      "name": "台新臺灣IC設計",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00948B",
+      "ticker": "00948B.TWO",
+      "name": "中信優息投資級債",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00949",
+      "ticker": "00949.TW",
+      "name": "復華日本龍頭",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00950B",
+      "ticker": "00950B.TWO",
+      "name": "凱基A級公司債",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00951",
+      "ticker": "00951.TW",
+      "name": "台新日本半導體",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00952",
+      "ticker": "00952.TW",
+      "name": "凱基台灣AI50",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00953B",
+      "ticker": "00953B.TW",
+      "name": "群益優選非投等債",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00954",
+      "ticker": "00954.TW",
+      "name": "中信日本半導體",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00955",
+      "ticker": "00955.TWO",
+      "name": "中信日本商社",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00956",
+      "ticker": "00956.TW",
+      "name": "中信日經高股息",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00957B",
+      "ticker": "00957B.TWO",
+      "name": "兆豐US優選投等債",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00958B",
+      "ticker": "00958B.TWO",
+      "name": "永豐ESG銀行債15+",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00959B",
+      "ticker": "00959B.TWO",
+      "name": "大華投等美債15Y+",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00960",
+      "ticker": "00960.TW",
+      "name": "野村全球航運龍頭",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00961",
+      "ticker": "00961.TW",
+      "name": "FT臺灣永續高息",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00962",
+      "ticker": "00962.TW",
+      "name": "台新AI優息動能",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00963",
+      "ticker": "00963.TW",
+      "name": "中信全球高股息",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00964",
+      "ticker": "00964.TW",
+      "name": "中信亞太高股息",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00965",
+      "ticker": "00965.TW",
+      "name": "元大航太防衛科技",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00966B",
+      "ticker": "00966B.TWO",
+      "name": "統一ESG投等債15+",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00967B",
+      "ticker": "00967B.TWO",
+      "name": "元大優息美債",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00968B",
+      "ticker": "00968B.TWO",
+      "name": "元大優息投等債",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00969B",
+      "ticker": "00969B.TWO",
+      "name": "元大零息超長美債",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00970B",
+      "ticker": "00970B.TWO",
+      "name": "台新BBB投等債20+",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00971",
+      "ticker": "00971.TW",
+      "name": "野村美國研發龍頭",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00972",
+      "ticker": "00972.TW",
+      "name": "野村日本動能高息",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "009800",
+      "ticker": "009800.TW",
+      "name": "中信NASDAQ",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "009801",
+      "ticker": "009801.TW",
+      "name": "中信美國創新科技",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "009802",
+      "ticker": "009802.TW",
+      "name": "富邦旗艦50",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "009803",
+      "ticker": "009803.TW",
+      "name": "玉山市值動能50",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "009804",
+      "ticker": "009804.TW",
+      "name": "聯邦台精彩50",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "009805",
+      "ticker": "009805.TW",
+      "name": "台新美國電力基建",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "009806",
+      "ticker": "009806.TWO",
+      "name": "台新標普500",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "009807",
+      "ticker": "009807.TWO",
+      "name": "台新標普科技精選",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "009808",
+      "ticker": "009808.TW",
+      "name": "華南永昌優選50",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "009809",
+      "ticker": "009809.TW",
+      "name": "富邦淨零ESG50",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00980A",
+      "ticker": "00980A.TW",
+      "name": "主動野村臺灣優選",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00980B",
+      "ticker": "00980B.TWO",
+      "name": "台新特選IG債10+",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00980D",
+      "ticker": "00980D.TWO",
+      "name": "主動聯博投等入息",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00980T",
+      "ticker": "00980T.TWO",
+      "name": "平衡凱基美國TOP",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "009810",
+      "ticker": "009810.TW",
+      "name": "玉山全球藍籌100",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "009811",
+      "ticker": "009811.TW",
+      "name": "統一美國50",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "009812",
+      "ticker": "009812.TW",
+      "name": "野村日本東證",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "009813",
+      "ticker": "009813.TW",
+      "name": "貝萊德標普卓越50",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "009814",
+      "ticker": "009814.TWO",
+      "name": "富邦標普500",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "009815",
+      "ticker": "009815.TWO",
+      "name": "大華美國MAG7+",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "009816",
+      "ticker": "009816.TW",
+      "name": "凱基台灣TOP50",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "009817",
+      "ticker": "009817.TW",
+      "name": "國泰日本不動產",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "009818",
+      "ticker": "009818.TW",
+      "name": "華南永昌NASDAQxT",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "009819",
+      "ticker": "009819.TW",
+      "name": "中信數據及電力",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00981A",
+      "ticker": "00981A.TW",
+      "name": "主動統一台股增長",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00981B",
+      "ticker": "00981B.TWO",
+      "name": "第一金優選非投債",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00981D",
+      "ticker": "00981D.TWO",
+      "name": "主動中信非投等債",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00981T",
+      "ticker": "00981T.TW",
+      "name": "平衡凱基雙核收息",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "009820",
+      "ticker": "009820.TW",
+      "name": "元大納斯達克精選",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "009821",
+      "ticker": "009821.TW",
+      "name": "野村稀土關鍵資源",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "009822",
+      "ticker": "009822.TWO",
+      "name": "華南永昌未來金融",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "009823",
+      "ticker": "009823.TWO",
+      "name": "群益S&P500",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "009824",
+      "ticker": "009824.TW",
+      "name": "群益美國科技巨頭",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "009825",
+      "ticker": "009825.TWO",
+      "name": "聯邦美國金融創新",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "009826",
+      "ticker": "009826.TW",
+      "name": "貝萊德世界股票",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "009827",
+      "ticker": "009827.TW",
+      "name": "玉山未來全球算力",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "009828",
+      "ticker": "009828.TW",
+      "name": "中信台日韓PCB",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "009829",
+      "ticker": "009829.TW",
+      "name": "大華韓國KOSPI50",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00982A",
+      "ticker": "00982A.TW",
+      "name": "主動群益台灣強棒",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00982B",
+      "ticker": "00982B.TWO",
+      "name": "FT投資級債20+",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00982D",
+      "ticker": "00982D.TW",
+      "name": "主動富邦動態入息",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00982T",
+      "ticker": "00982T.TW",
+      "name": "平衡兆豐台美動能",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "009830",
+      "ticker": "009830.TW",
+      "name": "中信金屬及礦業",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "009831",
+      "ticker": "009831.TW",
+      "name": "FT核心AI電力算力",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "009832",
+      "ticker": "009832.TW",
+      "name": "兆豐美國黃金",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "009833",
+      "ticker": "009833.TW",
+      "name": "野村韓國科技30",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "009834",
+      "ticker": "009834.TW",
+      "name": "貝萊德世界黃金",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "009835",
+      "ticker": "009835.TW",
+      "name": "貝萊德世界礦業",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00983A",
+      "ticker": "00983A.TW",
+      "name": "主動中信ARK創新",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00983B",
+      "ticker": "00983B.TWO",
+      "name": "大華優利美公債20",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00983D",
+      "ticker": "00983D.TW",
+      "name": "主動富邦複合收益",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00984A",
+      "ticker": "00984A.TW",
+      "name": "主動安聯台灣高息",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00984B",
+      "ticker": "00984B.TWO",
+      "name": "大華優利美A債15",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00984D",
+      "ticker": "00984D.TW",
+      "name": "主動聯博全球非投",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00985A",
+      "ticker": "00985A.TW",
+      "name": "主動野村台灣50",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00985B",
+      "ticker": "00985B.TW",
+      "name": "群益ESG投等債0-5",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00985D",
+      "ticker": "00985D.TWO",
+      "name": "主動貝萊德優投等",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00986A",
+      "ticker": "00986A.TW",
+      "name": "主動台新龍頭成長",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00986B",
+      "ticker": "00986B.TWO",
+      "name": "FT金融債10+",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00986D",
+      "ticker": "00986D.TWO",
+      "name": "主動復華金融債息",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00987A",
+      "ticker": "00987A.TW",
+      "name": "主動台新優勢成長",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00987B",
+      "ticker": "00987B.TWO",
+      "name": "野村10+澳洲公債",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00987D",
+      "ticker": "00987D.TWO",
+      "name": "主動統一美債量化",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00988A",
+      "ticker": "00988A.TW",
+      "name": "主動統一全球創新",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00988B",
+      "ticker": "00988B.TWO",
+      "name": "玉山嚴選非投債",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00989A",
+      "ticker": "00989A.TW",
+      "name": "主動摩根美國科技",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00989B",
+      "ticker": "00989B.TWO",
+      "name": "台新美國非投等債",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00990A",
+      "ticker": "00990A.TW",
+      "name": "主動元大AI新經濟",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00990B",
+      "ticker": "00990B.TWO",
+      "name": "國泰收益非投等債",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00991A",
+      "ticker": "00991A.TW",
+      "name": "主動復華未來50",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00991B",
+      "ticker": "00991B.TW",
+      "name": "貝萊德A級公司債",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00992A",
+      "ticker": "00992A.TW",
+      "name": "主動群益科技創新",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00992B",
+      "ticker": "00992B.TWO",
+      "name": "街口優息非投債",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00993A",
+      "ticker": "00993A.TW",
+      "name": "主動安聯台灣",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00994A",
+      "ticker": "00994A.TW",
+      "name": "主動第一金台股優",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00995A",
+      "ticker": "00995A.TW",
+      "name": "主動中信台灣卓越",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00996A",
+      "ticker": "00996A.TW",
+      "name": "主動兆豐台灣豐收",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00997A",
+      "ticker": "00997A.TW",
+      "name": "主動群益美國增長",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00998A",
+      "ticker": "00998A.TWO",
+      "name": "主動復華金融股息",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00999A",
+      "ticker": "00999A.TW",
+      "name": "主動野村臺灣高息",
+      "type": "ETF",
+      "market_cap": 0.0
+    },
+    {
+      "code": "2330",
+      "ticker": "2330.TW",
+      "name": "台積電",
+      "type": "STOCK",
+      "market_cap": 54717290086700.0
+    },
+    {
+      "code": "2454",
+      "ticker": "2454.TW",
+      "name": "聯發科",
+      "type": "STOCK",
+      "market_cap": 6090686227065.0
+    },
+    {
+      "code": "2317",
+      "ticker": "2317.TW",
+      "name": "鴻海",
+      "type": "STOCK",
+      "market_cap": 2998134003861.0
+    },
+    {
+      "code": "2308",
+      "ticker": "2308.TW",
+      "name": "台達電",
+      "type": "STOCK",
+      "market_cap": 2714432778805.0
+    },
+    {
+      "code": "3711",
+      "ticker": "3711.TW",
+      "name": "日月光投控",
+      "type": "STOCK",
+      "market_cap": 2405615834248.0
+    },
+    {
+      "code": "1303",
+      "ticker": "1303.TW",
+      "name": "南亞",
+      "type": "STOCK",
+      "market_cap": 1958912932483.0
+    },
+    {
+      "code": "2881",
+      "ticker": "2881.TW",
+      "name": "富邦金",
+      "type": "STOCK",
+      "market_cap": 1919704659096.0
+    },
+    {
+      "code": "2882",
+      "ticker": "2882.TW",
+      "name": "國泰金",
+      "type": "STOCK",
+      "market_cap": 1548959968236.7998
+    },
+    {
+      "code": "2383",
+      "ticker": "2383.TW",
+      "name": "台光電",
+      "type": "STOCK",
+      "market_cap": 1422534822580.0
+    },
+    {
+      "code": "2412",
+      "ticker": "2412.TW",
+      "name": "中華電",
+      "type": "STOCK",
+      "market_cap": 1311008466105.0
+    },
+    {
+      "code": "2891",
+      "ticker": "2891.TW",
+      "name": "中信金",
+      "type": "STOCK",
+      "market_cap": 1216608145201.8
+    },
+    {
+      "code": "2408",
+      "ticker": "2408.TW",
+      "name": "南亞科",
+      "type": "STOCK",
+      "market_cap": 1121316915550.0
+    },
+    {
+      "code": "2303",
+      "ticker": "2303.TW",
+      "name": "聯電",
+      "type": "STOCK",
+      "market_cap": 1107374754288.0
+    },
+    {
+      "code": "3037",
+      "ticker": "3037.TW",
+      "name": "欣興",
+      "type": "STOCK",
+      "market_cap": 1103038927936.0
+    },
+    {
+      "code": "2382",
+      "ticker": "2382.TW",
+      "name": "廣達",
+      "type": "STOCK",
+      "market_cap": 1100844151776.0
+    },
+    {
+      "code": "3017",
+      "ticker": "3017.TW",
+      "name": "奇鋐",
+      "type": "STOCK",
+      "market_cap": 1000003268745.0
+    },
+    {
+      "code": "2887",
+      "ticker": "2887.TW",
+      "name": "台新新光金",
+      "type": "STOCK",
+      "market_cap": 950357432622.9
+    },
+    {
+      "code": "2345",
+      "ticker": "2345.TW",
+      "name": "智邦",
+      "type": "STOCK",
+      "market_cap": 945483656445.0
+    },
+    {
+      "code": "3443",
+      "ticker": "3443.TW",
+      "name": "創意",
+      "type": "STOCK",
+      "market_cap": 880458255270.0
+    },
+    {
+      "code": "6669",
+      "ticker": "6669.TW",
+      "name": "緯穎",
+      "type": "STOCK",
+      "market_cap": 864357738520.0
+    },
+    {
+      "code": "2885",
+      "ticker": "2885.TW",
+      "name": "元大金",
+      "type": "STOCK",
+      "market_cap": 862365427716.8
+    },
+    {
+      "code": "6505",
+      "ticker": "6505.TW",
+      "name": "台塑化",
+      "type": "STOCK",
+      "market_cap": 797322822872.4
+    },
+    {
+      "code": "3653",
+      "ticker": "3653.TW",
+      "name": "健策",
+      "type": "STOCK",
+      "market_cap": 750738145800.0
+    },
+    {
+      "code": "2884",
+      "ticker": "2884.TW",
+      "name": "玉山金",
+      "type": "STOCK",
+      "market_cap": 703623365698.7001
+    },
+    {
+      "code": "2886",
+      "ticker": "2886.TW",
+      "name": "兆豐金",
+      "type": "STOCK",
+      "market_cap": 689010421198.9
+    },
+    {
+      "code": "2059",
+      "ticker": "2059.TW",
+      "name": "川湖",
+      "type": "STOCK",
+      "market_cap": 621813394800.0
+    },
+    {
+      "code": "2395",
+      "ticker": "2395.TW",
+      "name": "研華",
+      "type": "STOCK",
+      "market_cap": 585737009392.0
+    },
+    {
+      "code": "2880",
+      "ticker": "2880.TW",
+      "name": "華南金",
+      "type": "STOCK",
+      "market_cap": 582626784931.55
+    },
+    {
+      "code": "2357",
+      "ticker": "2357.TW",
+      "name": "華碩",
+      "type": "STOCK",
+      "market_cap": 570439895040.0
+    },
+    {
+      "code": "2890",
+      "ticker": "2890.TW",
+      "name": "永豐金",
+      "type": "STOCK",
+      "market_cap": 563274158316.5
+    },
+    {
+      "code": "2603",
+      "ticker": "2603.TW",
+      "name": "長榮",
+      "type": "STOCK",
+      "market_cap": 561828657462.0
+    },
+    {
+      "code": "6446",
+      "ticker": "6446.TW",
+      "name": "藥華藥",
+      "type": "STOCK",
+      "market_cap": 559736492700.0
+    },
+    {
+      "code": "3008",
+      "ticker": "3008.TW",
+      "name": "大立光",
+      "type": "STOCK",
+      "market_cap": 559162292175.0
+    },
+    {
+      "code": "7769",
+      "ticker": "7769.TW",
+      "name": "鴻勁",
+      "type": "STOCK",
+      "market_cap": 549686150000.0
+    },
+    {
+      "code": "3231",
+      "ticker": "3231.TW",
+      "name": "緯創",
+      "type": "STOCK",
+      "market_cap": 536770312125.0
+    },
+    {
+      "code": "2883",
+      "ticker": "2883.TW",
+      "name": "凱基金",
+      "type": "STOCK",
+      "market_cap": 536290215136.1
+    },
+    {
+      "code": "2892",
+      "ticker": "2892.TW",
+      "name": "第一金",
+      "type": "STOCK",
+      "market_cap": 521255738562.5
+    },
+    {
+      "code": "2344",
+      "ticker": "2344.TW",
+      "name": "華邦電",
+      "type": "STOCK",
+      "market_cap": 514533497418.0
+    },
+    {
+      "code": "2301",
+      "ticker": "2301.TW",
+      "name": "光寶科",
+      "type": "STOCK",
+      "market_cap": 480258737993.0
+    },
+    {
+      "code": "2360",
+      "ticker": "2360.TW",
+      "name": "致茂",
+      "type": "STOCK",
+      "market_cap": 476275231040.0
+    },
+    {
+      "code": "3045",
+      "ticker": "3045.TW",
+      "name": "台灣大",
+      "type": "STOCK",
+      "market_cap": 471014023397.5
+    },
+    {
+      "code": "1216",
+      "ticker": "1216.TW",
+      "name": "統一",
+      "type": "STOCK",
+      "market_cap": 447174613632.7
+    },
+    {
+      "code": "5880",
+      "ticker": "5880.TW",
+      "name": "合庫金",
+      "type": "STOCK",
+      "market_cap": 421111560829.39996
+    },
+    {
+      "code": "8046",
+      "ticker": "8046.TW",
+      "name": "南電",
+      "type": "STOCK",
+      "market_cap": 396745609018.0
+    },
+    {
+      "code": "4958",
+      "ticker": "4958.TW",
+      "name": "臻鼎-KY",
+      "type": "STOCK",
+      "market_cap": 390615463048.0
+    },
+    {
+      "code": "2368",
+      "ticker": "2368.TW",
+      "name": "金像電",
+      "type": "STOCK",
+      "market_cap": 381497784868.0
+    },
+    {
+      "code": "1301",
+      "ticker": "1301.TW",
+      "name": "台塑",
+      "type": "STOCK",
+      "market_cap": 380034724625.7
+    },
+    {
+      "code": "4904",
+      "ticker": "4904.TW",
+      "name": "遠傳",
+      "type": "STOCK",
+      "market_cap": 378809062485.0
+    },
+    {
+      "code": "1326",
+      "ticker": "1326.TW",
+      "name": "台化",
+      "type": "STOCK",
+      "market_cap": 366910261816.60004
+    },
+    {
+      "code": "3661",
+      "ticker": "3661.TW",
+      "name": "世芯-KY",
+      "type": "STOCK",
+      "market_cap": 359464202240.0
+    },
+    {
+      "code": "2379",
+      "ticker": "2379.TW",
+      "name": "瑞昱",
+      "type": "STOCK",
+      "market_cap": 357765772854.0
+    },
+    {
+      "code": "2801",
+      "ticker": "2801.TW",
+      "name": "彰銀",
+      "type": "STOCK",
+      "market_cap": 306932024059.05
+    },
+    {
+      "code": "2207",
+      "ticker": "2207.TW",
+      "name": "和泰車",
+      "type": "STOCK",
+      "market_cap": 295264467040.0
+    },
+    {
+      "code": "3665",
+      "ticker": "3665.TW",
+      "name": "貿聯-KY",
+      "type": "STOCK",
+      "market_cap": 286395011175.0
+    },
+    {
+      "code": "2615",
+      "ticker": "2615.TW",
+      "name": "萬海",
+      "type": "STOCK",
+      "market_cap": 286226921886.0
+    },
+    {
+      "code": "2002",
+      "ticker": "2002.TW",
+      "name": "中鋼",
+      "type": "STOCK",
+      "market_cap": 279184383229.2
+    },
+    {
+      "code": "2313",
+      "ticker": "2313.TW",
+      "name": "華通",
+      "type": "STOCK",
+      "market_cap": 278843453114.0
+    },
+    {
+      "code": "3044",
+      "ticker": "3044.TW",
+      "name": "健鼎",
+      "type": "STOCK",
+      "market_cap": 272263855164.0
+    },
+    {
+      "code": "3034",
+      "ticker": "3034.TW",
+      "name": "聯詠",
+      "type": "STOCK",
+      "market_cap": 271511092236.0
+    },
+    {
+      "code": "3481",
+      "ticker": "3481.TW",
+      "name": "群創",
+      "type": "STOCK",
+      "market_cap": 269635410123.75
+    },
+    {
+      "code": "5876",
+      "ticker": "5876.TW",
+      "name": "上海商銀",
+      "type": "STOCK",
+      "market_cap": 254840374974.9
+    },
+    {
+      "code": "3189",
+      "ticker": "3189.TW",
+      "name": "景碩",
+      "type": "STOCK",
+      "market_cap": 250277576000.0
+    },
+    {
+      "code": "6770",
+      "ticker": "6770.TW",
+      "name": "力積電",
+      "type": "STOCK",
+      "market_cap": 240200515593.6
+    },
+    {
+      "code": "2618",
+      "ticker": "2618.TW",
+      "name": "長榮航",
+      "type": "STOCK",
+      "market_cap": 237349528523.25003
+    },
+    {
+      "code": "2449",
+      "ticker": "2449.TW",
+      "name": "京元電子",
+      "type": "STOCK",
+      "market_cap": 231098817240.0
+    },
+    {
+      "code": "3036",
+      "ticker": "3036.TW",
+      "name": "文曄",
+      "type": "STOCK",
+      "market_cap": 225546597542.5
+    },
+    {
+      "code": "4938",
+      "ticker": "4938.TW",
+      "name": "和碩",
+      "type": "STOCK",
+      "market_cap": 222329390333.69998
+    },
+    {
+      "code": "2912",
+      "ticker": "2912.TW",
+      "name": "統一超",
+      "type": "STOCK",
+      "market_cap": 214681995657.5
+    },
+    {
+      "code": "2609",
+      "ticker": "2609.TW",
+      "name": "陽明",
+      "type": "STOCK",
+      "market_cap": 200097574671.0
+    },
+    {
+      "code": "1590",
+      "ticker": "1590.TW",
+      "name": "亞德客-KY",
+      "type": "STOCK",
+      "market_cap": 196199998038.0
+    },
+    {
+      "code": "2327",
+      "ticker": "2327.TW",
+      "name": "國巨*",
+      "type": "STOCK",
+      "market_cap": 189549927446.25
+    },
+    {
+      "code": "1101",
+      "ticker": "1101.TW",
+      "name": "台泥",
+      "type": "STOCK",
+      "market_cap": 188445634504.8
+    },
+    {
+      "code": "1802",
+      "ticker": "1802.TW",
+      "name": "台玻",
+      "type": "STOCK",
+      "market_cap": 187860727679.99997
+    },
+    {
+      "code": "6213",
+      "ticker": "6213.TW",
+      "name": "聯茂",
+      "type": "STOCK",
+      "market_cap": 186899250052.0
+    },
+    {
+      "code": "2404",
+      "ticker": "2404.TW",
+      "name": "漢唐",
+      "type": "STOCK",
+      "market_cap": 184106750268.0
+    },
+    {
+      "code": "2409",
+      "ticker": "2409.TW",
+      "name": "友達",
+      "type": "STOCK",
+      "market_cap": 181507730276.6
+    },
+    {
+      "code": "5871",
+      "ticker": "5871.TW",
+      "name": "中租-KY",
+      "type": "STOCK",
+      "market_cap": 180086710480.0
+    },
+    {
+      "code": "3533",
+      "ticker": "3533.TW",
+      "name": "嘉澤",
+      "type": "STOCK",
+      "market_cap": 174991444505.0
+    },
+    {
+      "code": "1519",
+      "ticker": "1519.TW",
+      "name": "華城",
+      "type": "STOCK",
+      "market_cap": 171823385390.5
+    },
+    {
+      "code": "2834",
+      "ticker": "2834.TW",
+      "name": "臺企銀",
+      "type": "STOCK",
+      "market_cap": 168972800408.75
+    },
+    {
+      "code": "2376",
+      "ticker": "2376.TW",
+      "name": "技嘉",
+      "type": "STOCK",
+      "market_cap": 168453999324.0
+    },
+    {
+      "code": "6239",
+      "ticker": "6239.TW",
+      "name": "力成",
+      "type": "STOCK",
+      "market_cap": 155625059970.0
+    },
+    {
+      "code": "2356",
+      "ticker": "2356.TW",
+      "name": "英業達",
+      "type": "STOCK",
+      "market_cap": 147803972719.2
+    },
+    {
+      "code": "2633",
+      "ticker": "2633.TW",
+      "name": "台灣高鐵",
+      "type": "STOCK",
+      "market_cap": 143240058326.1
+    },
+    {
+      "code": "3702",
+      "ticker": "3702.TW",
+      "name": "大聯大",
+      "type": "STOCK",
+      "market_cap": 142211593728.4
+    },
+    {
+      "code": "1504",
+      "ticker": "1504.TW",
+      "name": "東元",
+      "type": "STOCK",
+      "market_cap": 139972356287.6
+    },
+    {
+      "code": "6139",
+      "ticker": "6139.TW",
+      "name": "亞翔",
+      "type": "STOCK",
+      "market_cap": 139225252884.0
+    },
+    {
+      "code": "1402",
+      "ticker": "1402.TW",
+      "name": "遠東新",
+      "type": "STOCK",
+      "market_cap": 138104180856.6
+    },
+    {
+      "code": "2337",
+      "ticker": "2337.TW",
+      "name": "旺宏",
+      "type": "STOCK",
+      "market_cap": 131887728740.00002
+    },
+    {
+      "code": "2610",
+      "ticker": "2610.TW",
+      "name": "華航",
+      "type": "STOCK",
+      "market_cap": 130581006857.5
+    },
+    {
+      "code": "1605",
+      "ticker": "1605.TW",
+      "name": "華新",
+      "type": "STOCK",
+      "market_cap": 128951788786.8
+    },
+    {
+      "code": "6515",
+      "ticker": "6515.TW",
+      "name": "穎崴",
+      "type": "STOCK",
+      "market_cap": 128587251825.0
+    },
+    {
+      "code": "6526",
+      "ticker": "6526.TW",
+      "name": "達發",
+      "type": "STOCK",
+      "market_cap": 122279054420.0
+    },
+    {
+      "code": "8996",
+      "ticker": "8996.TW",
+      "name": "高力",
+      "type": "STOCK",
+      "market_cap": 120779182170.0
+    },
+    {
+      "code": "2027",
+      "ticker": "2027.TW",
+      "name": "大成鋼",
+      "type": "STOCK",
+      "market_cap": 119263627382.25
+    },
+    {
+      "code": "2347",
+      "ticker": "2347.TW",
+      "name": "聯強",
+      "type": "STOCK",
+      "market_cap": 118924618818.4
+    },
+    {
+      "code": "2492",
+      "ticker": "2492.TW",
+      "name": "華新科",
+      "type": "STOCK",
+      "market_cap": 114750929051.0
+    },
+    {
+      "code": "1102",
+      "ticker": "1102.TW",
+      "name": "亞泥",
+      "type": "STOCK",
+      "market_cap": 113490012192.0
+    },
+    {
+      "code": "2049",
+      "ticker": "2049.TW",
+      "name": "上銀",
+      "type": "STOCK",
+      "market_cap": 112859724560.0
+    },
+    {
+      "code": "2324",
+      "ticker": "2324.TW",
+      "name": "仁寶",
+      "type": "STOCK",
+      "market_cap": 110839737618.75
+    },
+    {
+      "code": "8464",
+      "ticker": "8464.TW",
+      "name": "億豐",
+      "type": "STOCK",
+      "market_cap": 106952373000.0
+    },
+    {
+      "code": "6805",
+      "ticker": "6805.TW",
+      "name": "富世達",
+      "type": "STOCK",
+      "market_cap": 106944077760.0
+    },
+    {
+      "code": "1476",
+      "ticker": "1476.TW",
+      "name": "儒鴻",
+      "type": "STOCK",
+      "market_cap": 106728806179.0
+    },
+    {
+      "code": "1560",
+      "ticker": "1560.TW",
+      "name": "中砂",
+      "type": "STOCK",
+      "market_cap": 106693413840.0
+    },
+    {
+      "code": "2377",
+      "ticker": "2377.TW",
+      "name": "微星",
+      "type": "STOCK",
+      "market_cap": 105184596775.5
+    },
+    {
+      "code": "6789",
+      "ticker": "6789.TW",
+      "name": "采鈺",
+      "type": "STOCK",
+      "market_cap": 104593880641.5
+    },
+    {
+      "code": "2474",
+      "ticker": "2474.TW",
+      "name": "可成",
+      "type": "STOCK",
+      "market_cap": 102855241804.0
+    },
+    {
+      "code": "6285",
+      "ticker": "6285.TW",
+      "name": "啟碁",
+      "type": "STOCK",
+      "market_cap": 101995509229.0
+    },
+    {
+      "code": "2812",
+      "ticker": "2812.TW",
+      "name": "台中銀",
+      "type": "STOCK",
+      "market_cap": 101516182756.40001
+    },
+    {
+      "code": "2451",
+      "ticker": "2451.TW",
+      "name": "創見",
+      "type": "STOCK",
+      "market_cap": 99844717262.5
+    },
+    {
+      "code": "2105",
+      "ticker": "2105.TW",
+      "name": "正新",
+      "type": "STOCK",
+      "market_cap": 94973475204.8
+    },
+    {
+      "code": "7750",
+      "ticker": "7750.TW",
+      "name": "新代",
+      "type": "STOCK",
+      "market_cap": 93395900000.0
+    },
+    {
+      "code": "3706",
+      "ticker": "3706.TW",
+      "name": "神達",
+      "type": "STOCK",
+      "market_cap": 90953870444.5
+    },
+    {
+      "code": "2838",
+      "ticker": "2838.TW",
+      "name": "聯邦銀",
+      "type": "STOCK",
+      "market_cap": 87742878538.25
+    },
+    {
+      "code": "2353",
+      "ticker": "2353.TW",
+      "name": "宏碁",
+      "type": "STOCK",
+      "market_cap": 86101870641.0
+    },
+    {
+      "code": "2542",
+      "ticker": "2542.TW",
+      "name": "興富發",
+      "type": "STOCK",
+      "market_cap": 84616183082.7
+    },
+    {
+      "code": "1503",
+      "ticker": "1503.TW",
+      "name": "士電",
+      "type": "STOCK",
+      "market_cap": 84397500126.0
+    },
+    {
+      "code": "5434",
+      "ticker": "5434.TW",
+      "name": "崇越",
+      "type": "STOCK",
+      "market_cap": 83229424707.0
+    },
+    {
+      "code": "5269",
+      "ticker": "5269.TW",
+      "name": "祥碩",
+      "type": "STOCK",
+      "market_cap": 83054158880.0
+    },
+    {
+      "code": "3406",
+      "ticker": "3406.TW",
+      "name": "玉晶光",
+      "type": "STOCK",
+      "market_cap": 82321142088.0
+    },
+    {
+      "code": "6442",
+      "ticker": "6442.TW",
+      "name": "光聖",
+      "type": "STOCK",
+      "market_cap": 81616964344.0
+    },
+    {
+      "code": "7799",
+      "ticker": "7799.TW",
+      "name": "禾榮科",
+      "type": "STOCK",
+      "market_cap": 80508204000.0
+    },
+    {
+      "code": "2855",
+      "ticker": "2855.TW",
+      "name": "統一證",
+      "type": "STOCK",
+      "market_cap": 77428390011.3
+    },
+    {
+      "code": "1229",
+      "ticker": "1229.TW",
+      "name": "聯華",
+      "type": "STOCK",
+      "market_cap": 77396924972.25
+    },
+    {
+      "code": "6196",
+      "ticker": "6196.TW",
+      "name": "帆宣",
+      "type": "STOCK",
+      "market_cap": 76013687505.0
+    },
+    {
+      "code": "6691",
+      "ticker": "6691.TW",
+      "name": "洋基工程",
+      "type": "STOCK",
+      "market_cap": 75854656240.0
+    },
+    {
+      "code": "9945",
+      "ticker": "9945.TW",
+      "name": "潤泰新",
+      "type": "STOCK",
+      "market_cap": 74376485998.9
+    },
+    {
+      "code": "9904",
+      "ticker": "9904.TW",
+      "name": "寶成",
+      "type": "STOCK",
+      "market_cap": 73817019685.65001
+    },
+    {
+      "code": "3532",
+      "ticker": "3532.TW",
+      "name": "台勝科",
+      "type": "STOCK",
+      "market_cap": 73497252850.0
+    },
+    {
+      "code": "6257",
+      "ticker": "6257.TW",
+      "name": "矽格",
+      "type": "STOCK",
+      "market_cap": 73312717237.5
+    },
+    {
+      "code": "2385",
+      "ticker": "2385.TW",
+      "name": "群光",
+      "type": "STOCK",
+      "market_cap": 72211512860.0
+    },
+    {
+      "code": "3023",
+      "ticker": "3023.TW",
+      "name": "信邦",
+      "type": "STOCK",
+      "market_cap": 71180462651.0
+    },
+    {
+      "code": "1513",
+      "ticker": "1513.TW",
+      "name": "中興電",
+      "type": "STOCK",
+      "market_cap": 69177970812.5
+    },
+    {
+      "code": "2466",
+      "ticker": "2466.TW",
+      "name": "冠西電",
+      "type": "STOCK",
+      "market_cap": 68949832057.5
+    },
+    {
+      "code": "2637",
+      "ticker": "2637.TW",
+      "name": "慧洋-KY",
+      "type": "STOCK",
+      "market_cap": 68147159868.7
+    },
+    {
+      "code": "6409",
+      "ticker": "6409.TW",
+      "name": "旭隼",
+      "type": "STOCK",
+      "market_cap": 67513977990.0
+    },
+    {
+      "code": "1477",
+      "ticker": "1477.TW",
+      "name": "聚陽",
+      "type": "STOCK",
+      "market_cap": 67100689936.0
+    },
+    {
+      "code": "2354",
+      "ticker": "2354.TW",
+      "name": "鴻準",
+      "type": "STOCK",
+      "market_cap": 66410079764.4
+    },
+    {
+      "code": "2006",
+      "ticker": "2006.TW",
+      "name": "東和鋼鐵",
+      "type": "STOCK",
+      "market_cap": 65792265001.799995
+    },
+    {
+      "code": "3026",
+      "ticker": "3026.TW",
+      "name": "禾伸堂",
+      "type": "STOCK",
+      "market_cap": 65029004656.0
+    },
+    {
+      "code": "3005",
+      "ticker": "3005.TW",
+      "name": "神基",
+      "type": "STOCK",
+      "market_cap": 64955295600.0
+    },
+    {
+      "code": "2597",
+      "ticker": "2597.TW",
+      "name": "潤弘",
+      "type": "STOCK",
+      "market_cap": 64473570000.0
+    },
+    {
+      "code": "2455",
+      "ticker": "2455.TW",
+      "name": "全新",
+      "type": "STOCK",
+      "market_cap": 62078503076.0
+    },
+    {
+      "code": "1717",
+      "ticker": "1717.TW",
+      "name": "長興",
+      "type": "STOCK",
+      "market_cap": 61936038760.899994
+    },
+    {
+      "code": "2645",
+      "ticker": "2645.TW",
+      "name": "長榮航太",
+      "type": "STOCK",
+      "market_cap": 60680495844.0
+    },
+    {
+      "code": "9933",
+      "ticker": "9933.TW",
+      "name": "中鼎",
+      "type": "STOCK",
+      "market_cap": 60112262750.0
+    },
+    {
+      "code": "6005",
+      "ticker": "6005.TW",
+      "name": "群益證",
+      "type": "STOCK",
+      "market_cap": 59909248215.2
+    },
+    {
+      "code": "3006",
+      "ticker": "3006.TW",
+      "name": "晶豪科",
+      "type": "STOCK",
+      "market_cap": 58880248597.5
+    },
+    {
+      "code": "2845",
+      "ticker": "2845.TW",
+      "name": "遠東銀",
+      "type": "STOCK",
+      "market_cap": 58588756107.700005
+    },
+    {
+      "code": "2606",
+      "ticker": "2606.TW",
+      "name": "裕民",
+      "type": "STOCK",
+      "market_cap": 57886316272.0
+    },
+    {
+      "code": "6944",
+      "ticker": "6944.TW",
+      "name": "兆聯實業",
+      "type": "STOCK",
+      "market_cap": 57822685880.0
+    },
+    {
+      "code": "8210",
+      "ticker": "8210.TW",
+      "name": "勤誠",
+      "type": "STOCK",
+      "market_cap": 56968282711.0
+    },
+    {
+      "code": "2915",
+      "ticker": "2915.TW",
+      "name": "潤泰全",
+      "type": "STOCK",
+      "market_cap": 56430689249.200005
+    },
+    {
+      "code": "9910",
+      "ticker": "9910.TW",
+      "name": "豐泰",
+      "type": "STOCK",
+      "market_cap": 56089024800.799995
+    },
+    {
+      "code": "6781",
+      "ticker": "6781.TW",
+      "name": "AES-KY",
+      "type": "STOCK",
+      "market_cap": 55522207000.0
+    },
+    {
+      "code": "3167",
+      "ticker": "3167.TW",
+      "name": "大量",
+      "type": "STOCK",
+      "market_cap": 55408850929.0
+    },
+    {
+      "code": "2441",
+      "ticker": "2441.TW",
+      "name": "超豐",
+      "type": "STOCK",
+      "market_cap": 54893631376.5
+    },
+    {
+      "code": "8454",
+      "ticker": "8454.TW",
+      "name": "富邦媒",
+      "type": "STOCK",
+      "market_cap": 54054956100.0
+    },
+    {
+      "code": "2371",
+      "ticker": "2371.TW",
+      "name": "大同",
+      "type": "STOCK",
+      "market_cap": 53878413017.55
+    },
+    {
+      "code": "6278",
+      "ticker": "6278.TW",
+      "name": "台表科",
+      "type": "STOCK",
+      "market_cap": 53801296952.0
+    },
+    {
+      "code": "2646",
+      "ticker": "2646.TW",
+      "name": "星宇航空",
+      "type": "STOCK",
+      "market_cap": 53555483000.0
+    },
+    {
+      "code": "2889",
+      "ticker": "2889.TW",
+      "name": "國票金",
+      "type": "STOCK",
+      "market_cap": 51505925713.3
+    },
+    {
+      "code": "3030",
+      "ticker": "3030.TW",
+      "name": "德律",
+      "type": "STOCK",
+      "market_cap": 51376980000.0
+    },
+    {
+      "code": "2923",
+      "ticker": "2923.TW",
+      "name": "鼎固-KY",
+      "type": "STOCK",
+      "market_cap": 50729657025.299995
+    },
+    {
+      "code": "9917",
+      "ticker": "9917.TW",
+      "name": "中保科",
+      "type": "STOCK",
+      "market_cap": 50218236488.0
+    },
+    {
+      "code": "5522",
+      "ticker": "5522.TW",
+      "name": "遠雄",
+      "type": "STOCK",
+      "market_cap": 49787680551.700005
+    },
+    {
+      "code": "2634",
+      "ticker": "2634.TW",
+      "name": "漢翔",
+      "type": "STOCK",
+      "market_cap": 49636396222.700005
+    },
+    {
+      "code": "6414",
+      "ticker": "6414.TW",
+      "name": "樺漢",
+      "type": "STOCK",
+      "market_cap": 49580085152.5
+    },
+    {
+      "code": "8150",
+      "ticker": "8150.TW",
+      "name": "南茂",
+      "type": "STOCK",
+      "market_cap": 49387071132.6
+    },
+    {
+      "code": "6214",
+      "ticker": "6214.TW",
+      "name": "精誠",
+      "type": "STOCK",
+      "market_cap": 49275994946.0
+    },
+    {
+      "code": "2258",
+      "ticker": "2258.TW",
+      "name": "鴻華先進-創",
+      "type": "STOCK",
+      "market_cap": 48339487320.0
+    },
+    {
+      "code": "3035",
+      "ticker": "3035.TW",
+      "name": "智原",
+      "type": "STOCK",
+      "market_cap": 48201807905.0
+    },
+    {
+      "code": "2206",
+      "ticker": "2206.TW",
+      "name": "三陽工業",
+      "type": "STOCK",
+      "market_cap": 47735784766.8
+    },
+    {
+      "code": "9941",
+      "ticker": "9941.TW",
+      "name": "裕融",
+      "type": "STOCK",
+      "market_cap": 47550715851.6
+    },
+    {
+      "code": "2850",
+      "ticker": "2850.TW",
+      "name": "新產",
+      "type": "STOCK",
+      "market_cap": 47394495000.0
+    },
+    {
+      "code": "2467",
+      "ticker": "2467.TW",
+      "name": "志聖",
+      "type": "STOCK",
+      "market_cap": 47008659453.0
+    },
+    {
+      "code": "1210",
+      "ticker": "1210.TW",
+      "name": "大成",
+      "type": "STOCK",
+      "market_cap": 46975279155.0
+    },
+    {
+      "code": "3715",
+      "ticker": "3715.TW",
+      "name": "定穎投控",
+      "type": "STOCK",
+      "market_cap": 46080986575.0
+    },
+    {
+      "code": "8112",
+      "ticker": "8112.TW",
+      "name": "至上",
+      "type": "STOCK",
+      "market_cap": 45763813248.0
+    },
+    {
+      "code": "6271",
+      "ticker": "6271.TW",
+      "name": "同欣電",
+      "type": "STOCK",
+      "market_cap": 45261062196.0
+    },
+    {
+      "code": "4919",
+      "ticker": "4919.TW",
+      "name": "新唐",
+      "type": "STOCK",
+      "market_cap": 45239776700.0
+    },
+    {
+      "code": "7610",
+      "ticker": "7610.TW",
+      "name": "聯友金屬-創",
+      "type": "STOCK",
+      "market_cap": 45011812032.0
+    },
+    {
+      "code": "2540",
+      "ticker": "2540.TW",
+      "name": "愛山林",
+      "type": "STOCK",
+      "market_cap": 43936639372.5
+    },
+    {
+      "code": "6531",
+      "ticker": "6531.TW",
+      "name": "愛普*",
+      "type": "STOCK",
+      "market_cap": 43296404887.75
+    },
+    {
+      "code": "3042",
+      "ticker": "3042.TW",
+      "name": "晶技",
+      "type": "STOCK",
+      "market_cap": 42531128404.0
+    },
+    {
+      "code": "3450",
+      "ticker": "3450.TW",
+      "name": "聯鈞",
+      "type": "STOCK",
+      "market_cap": 42393282162.0
+    },
+    {
+      "code": "2464",
+      "ticker": "2464.TW",
+      "name": "盟立",
+      "type": "STOCK",
+      "market_cap": 42298817967.0
+    },
+    {
+      "code": "2352",
+      "ticker": "2352.TW",
+      "name": "佳世達",
+      "type": "STOCK",
+      "market_cap": 42199523683.5
+    },
+    {
+      "code": "1773",
+      "ticker": "1773.TW",
+      "name": "勝一",
+      "type": "STOCK",
+      "market_cap": 41700000000.0
+    },
+    {
+      "code": "1319",
+      "ticker": "1319.TW",
+      "name": "東陽",
+      "type": "STOCK",
+      "market_cap": 41639985587.200005
+    },
+    {
+      "code": "2539",
+      "ticker": "2539.TW",
+      "name": "櫻花建",
+      "type": "STOCK",
+      "market_cap": 41629735261.4
+    },
+    {
+      "code": "1907",
+      "ticker": "1907.TW",
+      "name": "永豐餘",
+      "type": "STOCK",
+      "market_cap": 40762120202.25
+    },
+    {
+      "code": "6472",
+      "ticker": "6472.TW",
+      "name": "保瑞",
+      "type": "STOCK",
+      "market_cap": 40582061674.0
+    },
+    {
+      "code": "8926",
+      "ticker": "8926.TW",
+      "name": "台汽電",
+      "type": "STOCK",
+      "market_cap": 40517761600.0
+    },
+    {
+      "code": "8021",
+      "ticker": "8021.TW",
+      "name": "尖點",
+      "type": "STOCK",
+      "market_cap": 40253670940.0
+    },
+    {
+      "code": "6191",
+      "ticker": "6191.TW",
+      "name": "精成科",
+      "type": "STOCK",
+      "market_cap": 40127928760.0
+    },
+    {
+      "code": "8039",
+      "ticker": "8039.TW",
+      "name": "台虹",
+      "type": "STOCK",
+      "market_cap": 39457235103.0
+    },
+    {
+      "code": "6592",
+      "ticker": "6592.TW",
+      "name": "和潤企業",
+      "type": "STOCK",
+      "market_cap": 39391969924.8
+    },
+    {
+      "code": "6670",
+      "ticker": "6670.TW",
+      "name": "復盛應用",
+      "type": "STOCK",
+      "market_cap": 38958658953.5
+    },
+    {
+      "code": "2504",
+      "ticker": "2504.TW",
+      "name": "國產",
+      "type": "STOCK",
+      "market_cap": 38586000000.0
+    },
+    {
+      "code": "9939",
+      "ticker": "9939.TW",
+      "name": "宏全",
+      "type": "STOCK",
+      "market_cap": 37121202612.5
+    },
+    {
+      "code": "2312",
+      "ticker": "2312.TW",
+      "name": "金寶",
+      "type": "STOCK",
+      "market_cap": 37046448990.6
+    },
+    {
+      "code": "2015",
+      "ticker": "2015.TW",
+      "name": "豐興",
+      "type": "STOCK",
+      "market_cap": 36175484172.8
+    },
+    {
+      "code": "1409",
+      "ticker": "1409.TW",
+      "name": "新纖",
+      "type": "STOCK",
+      "market_cap": 36171447542.100006
+    },
+    {
+      "code": "2481",
+      "ticker": "2481.TW",
+      "name": "強茂",
+      "type": "STOCK",
+      "market_cap": 36109860601.5
+    },
+    {
+      "code": "4766",
+      "ticker": "4766.TW",
+      "name": "南寶",
+      "type": "STOCK",
+      "market_cap": 35930092440.0
+    },
+    {
+      "code": "1722",
+      "ticker": "1722.TW",
+      "name": "台肥",
+      "type": "STOCK",
+      "market_cap": 35819000000.0
+    },
+    {
+      "code": "2421",
+      "ticker": "2421.TW",
+      "name": "建準",
+      "type": "STOCK",
+      "market_cap": 35581014956.0
+    },
+    {
+      "code": "2851",
+      "ticker": "2851.TW",
+      "name": "中再保",
+      "type": "STOCK",
+      "market_cap": 35537260500.0
+    },
+    {
+      "code": "5469",
+      "ticker": "5469.TW",
+      "name": "瀚宇博",
+      "type": "STOCK",
+      "market_cap": 35101185200.0
+    },
+    {
+      "code": "3583",
+      "ticker": "3583.TW",
+      "name": "辛耘",
+      "type": "STOCK",
+      "market_cap": 35052913192.0
+    },
+    {
+      "code": "3563",
+      "ticker": "3563.TW",
+      "name": "牧德",
+      "type": "STOCK",
+      "market_cap": 34986589326.0
+    },
+    {
+      "code": "6890",
+      "ticker": "6890.TW",
+      "name": "來億-KY",
+      "type": "STOCK",
+      "market_cap": 33915196075.0
+    },
+    {
+      "code": "2548",
+      "ticker": "2548.TW",
+      "name": "華固",
+      "type": "STOCK",
+      "market_cap": 33906167731.0
+    },
+    {
+      "code": "3090",
+      "ticker": "3090.TW",
+      "name": "日電貿",
+      "type": "STOCK",
+      "market_cap": 33789140125.0
+    },
+    {
+      "code": "2486",
+      "ticker": "2486.TW",
+      "name": "一詮",
+      "type": "STOCK",
+      "market_cap": 33707577400.0
+    },
+    {
+      "code": "6116",
+      "ticker": "6116.TW",
+      "name": "彩晶",
+      "type": "STOCK",
+      "market_cap": 33446261756.699997
+    },
+    {
+      "code": "1795",
+      "ticker": "1795.TW",
+      "name": "美時",
+      "type": "STOCK",
+      "market_cap": 33343599386.5
+    },
+    {
+      "code": "2849",
+      "ticker": "2849.TW",
+      "name": "安泰銀",
+      "type": "STOCK",
+      "market_cap": 33279358933.0
+    },
+    {
+      "code": "3019",
+      "ticker": "3019.TW",
+      "name": "亞光",
+      "type": "STOCK",
+      "market_cap": 33230024219.0
+    },
+    {
+      "code": "4583",
+      "ticker": "4583.TW",
+      "name": "台灣精銳",
+      "type": "STOCK",
+      "market_cap": 32950425261.0
+    },
+    {
+      "code": "1808",
+      "ticker": "1808.TW",
+      "name": "潤隆",
+      "type": "STOCK",
+      "market_cap": 32077700145.7
+    },
+    {
+      "code": "3596",
+      "ticker": "3596.TW",
+      "name": "智易",
+      "type": "STOCK",
+      "market_cap": 31731022224.0
+    },
+    {
+      "code": "9921",
+      "ticker": "9921.TW",
+      "name": "巨大",
+      "type": "STOCK",
+      "market_cap": 31678883916.0
+    },
+    {
+      "code": "6957",
+      "ticker": "6957.TW",
+      "name": "裕慶-KY",
+      "type": "STOCK",
+      "market_cap": 31464471072.0
+    },
+    {
+      "code": "2458",
+      "ticker": "2458.TW",
+      "name": "義隆",
+      "type": "STOCK",
+      "market_cap": 31451620572.0
+    },
+    {
+      "code": "2211",
+      "ticker": "2211.TW",
+      "name": "長榮鋼",
+      "type": "STOCK",
+      "market_cap": 31115023139.8
+    },
+    {
+      "code": "2897",
+      "ticker": "2897.TW",
+      "name": "王道銀行",
+      "type": "STOCK",
+      "market_cap": 31011882461.7
+    },
+    {
+      "code": "6672",
+      "ticker": "6672.TW",
+      "name": "騰輝電子-KY",
+      "type": "STOCK",
+      "market_cap": 30990329824.5
+    },
+    {
+      "code": "1736",
+      "ticker": "1736.TW",
+      "name": "喬山",
+      "type": "STOCK",
+      "market_cap": 30946250934.0
+    },
+    {
+      "code": "6415",
+      "ticker": "6415.TW",
+      "name": "矽力*-KY",
+      "type": "STOCK",
+      "market_cap": 30789876009.100002
+    },
+    {
+      "code": "4576",
+      "ticker": "4576.TW",
+      "name": "大銀微系統",
+      "type": "STOCK",
+      "market_cap": 30669273088.0
+    },
+    {
+      "code": "3714",
+      "ticker": "3714.TW",
+      "name": "富采",
+      "type": "STOCK",
+      "market_cap": 30560000000.000004
+    },
+    {
+      "code": "1215",
+      "ticker": "1215.TW",
+      "name": "卜蜂",
+      "type": "STOCK",
+      "market_cap": 30510775143.0
+    },
+    {
+      "code": "8016",
+      "ticker": "8016.TW",
+      "name": "矽創",
+      "type": "STOCK",
+      "market_cap": 29914082124.0
+    },
+    {
+      "code": "2607",
+      "ticker": "2607.TW",
+      "name": "榮運",
+      "type": "STOCK",
+      "market_cap": 29666522413.2
+    },
+    {
+      "code": "6491",
+      "ticker": "6491.TW",
+      "name": "晶碩",
+      "type": "STOCK",
+      "market_cap": 29289000000.0
+    },
+    {
+      "code": "8028",
+      "ticker": "8028.TW",
+      "name": "昇陽半導體",
+      "type": "STOCK",
+      "market_cap": 29184491340.0
+    },
+    {
+      "code": "6282",
+      "ticker": "6282.TW",
+      "name": "康舒",
+      "type": "STOCK",
+      "market_cap": 28979008864.25
+    },
+    {
+      "code": "3010",
+      "ticker": "3010.TW",
+      "name": "華立",
+      "type": "STOCK",
+      "market_cap": 28148894644.5
+    },
+    {
+      "code": "2367",
+      "ticker": "2367.TW",
+      "name": "燿華",
+      "type": "STOCK",
+      "market_cap": 28144189023.75
+    },
+    {
+      "code": "2903",
+      "ticker": "2903.TW",
+      "name": "遠百",
+      "type": "STOCK",
+      "market_cap": 28055423662.2
+    },
+    {
+      "code": "2498",
+      "ticker": "2498.TW",
+      "name": "宏達電",
+      "type": "STOCK",
+      "market_cap": 27758423255.2
+    },
+    {
+      "code": "7711",
+      "ticker": "7711.TW",
+      "name": "永擎",
+      "type": "STOCK",
+      "market_cap": 27748072215.0
+    },
+    {
+      "code": "2393",
+      "ticker": "2393.TW",
+      "name": "億光",
+      "type": "STOCK",
+      "market_cap": 27579049949.2
+    },
+    {
+      "code": "1232",
+      "ticker": "1232.TW",
+      "name": "大統益",
+      "type": "STOCK",
+      "market_cap": 27515685380.0
+    },
+    {
+      "code": "3413",
+      "ticker": "3413.TW",
+      "name": "京鼎",
+      "type": "STOCK",
+      "market_cap": 27065556040.0
+    },
+    {
+      "code": "1314",
+      "ticker": "1314.TW",
+      "name": "中石化",
+      "type": "STOCK",
+      "market_cap": 26948132925.600002
+    },
+    {
+      "code": "2204",
+      "ticker": "2204.TW",
+      "name": "中華",
+      "type": "STOCK",
+      "market_cap": 26795224552.8
+    },
+    {
+      "code": "6451",
+      "ticker": "6451.TW",
+      "name": "訊芯-KY",
+      "type": "STOCK",
+      "market_cap": 26752767427.0
+    },
+    {
+      "code": "2388",
+      "ticker": "2388.TW",
+      "name": "威盛",
+      "type": "STOCK",
+      "market_cap": 26741830158.850002
+    },
+    {
+      "code": "1434",
+      "ticker": "1434.TW",
+      "name": "福懋",
+      "type": "STOCK",
+      "market_cap": 26701934496.45
+    },
+    {
+      "code": "2501",
+      "ticker": "2501.TW",
+      "name": "國建",
+      "type": "STOCK",
+      "market_cap": 26495970198.15
+    },
+    {
+      "code": "2355",
+      "ticker": "2355.TW",
+      "name": "敬鵬",
+      "type": "STOCK",
+      "market_cap": 26353946346.0
+    },
+    {
+      "code": "6197",
+      "ticker": "6197.TW",
+      "name": "佳必琪",
+      "type": "STOCK",
+      "market_cap": 26302855672.5
+    },
+    {
+      "code": "2201",
+      "ticker": "2201.TW",
+      "name": "裕隆",
+      "type": "STOCK",
+      "market_cap": 26268530712.05
+    },
+    {
+      "code": "6176",
+      "ticker": "6176.TW",
+      "name": "瑞儀",
+      "type": "STOCK",
+      "market_cap": 26227537614.4
+    },
+    {
+      "code": "3016",
+      "ticker": "3016.TW",
+      "name": "嘉晶",
+      "type": "STOCK",
+      "market_cap": 25919016210.8
+    },
+    {
+      "code": "4585",
+      "ticker": "4585.TW",
+      "name": "達明",
+      "type": "STOCK",
+      "market_cap": 25334789000.0
+    },
+    {
+      "code": "3029",
+      "ticker": "3029.TW",
+      "name": "零壹",
+      "type": "STOCK",
+      "market_cap": 25050781800.0
+    },
+    {
+      "code": "6579",
+      "ticker": "6579.TW",
+      "name": "研揚",
+      "type": "STOCK",
+      "market_cap": 24909329487.0
+    },
+    {
+      "code": "2023",
+      "ticker": "2023.TW",
+      "name": "燁輝",
+      "type": "STOCK",
+      "market_cap": 24889865663.899998
+    },
+    {
+      "code": "2316",
+      "ticker": "2316.TW",
+      "name": "楠梓電",
+      "type": "STOCK",
+      "market_cap": 24669972360.0
+    },
+    {
+      "code": "1231",
+      "ticker": "1231.TW",
+      "name": "聯華食",
+      "type": "STOCK",
+      "market_cap": 23703254368.4
+    },
+    {
+      "code": "6757",
+      "ticker": "6757.TW",
+      "name": "台灣虎航",
+      "type": "STOCK",
+      "market_cap": 23527936000.0
+    },
+    {
+      "code": "2472",
+      "ticker": "2472.TW",
+      "name": "立隆電",
+      "type": "STOCK",
+      "market_cap": 23474757022.5
+    },
+    {
+      "code": "3576",
+      "ticker": "3576.TW",
+      "name": "聯合再生",
+      "type": "STOCK",
+      "market_cap": 23440253400.0
+    },
+    {
+      "code": "2535",
+      "ticker": "2535.TW",
+      "name": "達欣工",
+      "type": "STOCK",
+      "market_cap": 23369519352.1
+    },
+    {
+      "code": "2351",
+      "ticker": "2351.TW",
+      "name": "順德",
+      "type": "STOCK",
+      "market_cap": 23054353259.0
+    },
+    {
+      "code": "2362",
+      "ticker": "2362.TW",
+      "name": "藍天",
+      "type": "STOCK",
+      "market_cap": 22990475650.0
+    },
+    {
+      "code": "7822",
+      "ticker": "7822.TW",
+      "name": "倍利科",
+      "type": "STOCK",
+      "market_cap": 22825942263.0
+    },
+    {
+      "code": "5234",
+      "ticker": "5234.TW",
+      "name": "達興材料",
+      "type": "STOCK",
+      "market_cap": 22802932242.0
+    },
+    {
+      "code": "4961",
+      "ticker": "4961.TW",
+      "name": "天鈺",
+      "type": "STOCK",
+      "market_cap": 22250036150.5
+    },
+    {
+      "code": "3515",
+      "ticker": "3515.TW",
+      "name": "華擎",
+      "type": "STOCK",
+      "market_cap": 22232361420.0
+    },
+    {
+      "code": "4967",
+      "ticker": "4967.TW",
+      "name": "十銓",
+      "type": "STOCK",
+      "market_cap": 22128155453.0
+    },
+    {
+      "code": "6166",
+      "ticker": "6166.TW",
+      "name": "凌華",
+      "type": "STOCK",
+      "market_cap": 21995704957.0
+    },
+    {
+      "code": "7795",
+      "ticker": "7795.TW",
+      "name": "長廣",
+      "type": "STOCK",
+      "market_cap": 21953737250.0
+    },
+    {
+      "code": "5388",
+      "ticker": "5388.TW",
+      "name": "中磊",
+      "type": "STOCK",
+      "market_cap": 21882228769.800003
+    },
+    {
+      "code": "1904",
+      "ticker": "1904.TW",
+      "name": "正隆",
+      "type": "STOCK",
+      "market_cap": 21722180631.2
+    },
+    {
+      "code": "3673",
+      "ticker": "3673.TW",
+      "name": "TPK-KY",
+      "type": "STOCK",
+      "market_cap": 21675178354.699997
+    },
+    {
+      "code": "2328",
+      "ticker": "2328.TW",
+      "name": "廣宇",
+      "type": "STOCK",
+      "market_cap": 21615039959.4
+    },
+    {
+      "code": "2707",
+      "ticker": "2707.TW",
+      "name": "晶華",
+      "type": "STOCK",
+      "market_cap": 21531147222.0
+    },
+    {
+      "code": "6782",
+      "ticker": "6782.TW",
+      "name": "視陽",
+      "type": "STOCK",
+      "market_cap": 21451500000.0
+    },
+    {
+      "code": "2836",
+      "ticker": "2836.TW",
+      "name": "高雄銀",
+      "type": "STOCK",
+      "market_cap": 21450972528.9
+    },
+    {
+      "code": "2363",
+      "ticker": "2363.TW",
+      "name": "矽統",
+      "type": "STOCK",
+      "market_cap": 21423507497.600002
+    },
+    {
+      "code": "6456",
+      "ticker": "6456.TW",
+      "name": "GIS-KY",
+      "type": "STOCK",
+      "market_cap": 21324001380.0
+    },
+    {
+      "code": "1227",
+      "ticker": "1227.TW",
+      "name": "佳格",
+      "type": "STOCK",
+      "market_cap": 21275832990.75
+    },
+    {
+      "code": "2820",
+      "ticker": "2820.TW",
+      "name": "華票",
+      "type": "STOCK",
+      "market_cap": 21218768000.0
+    },
+    {
+      "code": "6605",
+      "ticker": "6605.TW",
+      "name": "帝寶",
+      "type": "STOCK",
+      "market_cap": 21141590617.5
+    },
+    {
+      "code": "1609",
+      "ticker": "1609.TW",
+      "name": "大亞",
+      "type": "STOCK",
+      "market_cap": 21045020099.2
+    },
+    {
+      "code": "3605",
+      "ticker": "3605.TW",
+      "name": "宏致",
+      "type": "STOCK",
+      "market_cap": 20975999854.5
+    },
+    {
+      "code": "5534",
+      "ticker": "5534.TW",
+      "name": "長虹",
+      "type": "STOCK",
+      "market_cap": 20937643744.0
+    },
+    {
+      "code": "1514",
+      "ticker": "1514.TW",
+      "name": "亞力",
+      "type": "STOCK",
+      "market_cap": 20837084021.6
+    },
+    {
+      "code": "6177",
+      "ticker": "6177.TW",
+      "name": "達麗",
+      "type": "STOCK",
+      "market_cap": 20760693495.600002
+    },
+    {
+      "code": "6412",
+      "ticker": "6412.TW",
+      "name": "群電",
+      "type": "STOCK",
+      "market_cap": 20759840726.8
+    },
+    {
+      "code": "4770",
+      "ticker": "4770.TW",
+      "name": "上品",
+      "type": "STOCK",
+      "market_cap": 20713784000.0
+    },
+    {
+      "code": "8131",
+      "ticker": "8131.TW",
+      "name": "福懋科",
+      "type": "STOCK",
+      "market_cap": 20673888925.25
+    },
+    {
+      "code": "2329",
+      "ticker": "2329.TW",
+      "name": "華泰",
+      "type": "STOCK",
+      "market_cap": 20619135822.9
+    },
+    {
+      "code": "9907",
+      "ticker": "9907.TW",
+      "name": "統一實",
+      "type": "STOCK",
+      "market_cap": 20528889446.0
+    },
+    {
+      "code": "2480",
+      "ticker": "2480.TW",
+      "name": "敦陽科",
+      "type": "STOCK",
+      "market_cap": 20527536163.0
+    }
+  ]
+}
