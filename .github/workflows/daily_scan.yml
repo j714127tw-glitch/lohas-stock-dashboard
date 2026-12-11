@@ -1,0 +1,71 @@
+name: 台股樂活五線譜每日掃描與通知
+
+on:
+  schedule:
+    # 台灣時間 (UTC+8) 週一至週五 13:00 盤中預警推播
+    - cron: "0 5 * * 1-5"
+    # 台灣時間 (UTC+8) 週一至週五 14:30 收盤校正更新（僅更新資料庫，不重複推播）
+    - cron: "30 6 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      send_notify:
+        description: "是否發送 Telegram 推播通知"
+        required: true
+        default: "true"
+        type: choice
+        options:
+          - "true"
+          - "false"
+
+permissions:
+  contents: write
+
+jobs:
+  scan-and-notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: 檢出專案程式碼
+        uses: actions/checkout@v4
+
+      - name: 設定 Python 3.12 環境
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: 安裝相依套件
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: 執行全市場台股 ETF + 市值前 300 大掃描
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          DASHBOARD_URL: ${{ secrets.DASHBOARD_URL }}
+        run: |
+          NOTIFY_FLAG=""
+          MODE="close"
+          if [ "${{ github.event.schedule }}" = "0 5 * * 1-5" ]; then
+            NOTIFY_FLAG="--notify"
+            MODE="intraday"
+          elif [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ github.event.inputs.send_notify }}" = "true" ]; then
+            NOTIFY_FLAG="--notify"
+            MODE="intraday"
+          fi
+
+          python -m src.scanner --top-n 300 --mode "$MODE" $NOTIFY_FLAG --dashboard-url "${DASHBOARD_URL}"
+
+      - name: 提交最新掃描結果至 Repository
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/latest_scan.json data/universe_cache.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: 更新每日樂活五線譜全市場掃描結果"
+            git push
+          else
+            echo "掃描結果無變更，跳過 commit。"
+          fi
