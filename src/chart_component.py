@@ -21,9 +21,11 @@ def build_echarts_html(
     df_daily: pd.DataFrame,
     df_ch: pd.DataFrame,
     df_kd: pd.DataFrame,
+    df_obv: pd.DataFrame,
+    df_mtm: pd.DataFrame,
     title_prefix: str,
 ) -> str:
-    """產生可直接嵌入 Streamlit components.v1.html 的完整互動圖表 HTML。"""
+    """產生可直接嵌入 Streamlit components.v1.html 的 5 圖同步聯動互動圖表 HTML。"""
     df_staff = res.df.copy()
     start_dt = df_staff.index[0]
     end_dt = df_staff.index[-1]
@@ -33,12 +35,17 @@ def build_echarts_html(
     else:
         df_staff["RawClose"] = df_staff["Close"]
 
-    # 對齊通道與週KD到每日索引（用於跨圖統一數據卡與 1 天 1 格查價）
+    # 對齊通道、週KD、OBV 與 MTM 到每日索引（用於跨圖統一數據卡與 1 天 1 格查價）
     df_staff["UB"] = df_ch["UB"].reindex(df_staff.index).ffill().bfill()
     df_staff["MA20"] = df_ch["MA20"].reindex(df_staff.index).ffill().bfill()
     df_staff["LB"] = df_ch["LB"].reindex(df_staff.index).ffill().bfill()
     df_staff["WeekK"] = df_kd["K"].reindex(df_staff.index).ffill().bfill()
     df_staff["WeekD"] = df_kd["D"].reindex(df_staff.index).ffill().bfill()
+    df_staff["OBV"] = df_obv["OBV"].reindex(df_staff.index).ffill().bfill()
+    df_staff["OBV_MA5"] = df_obv["OBV_MA5"].reindex(df_staff.index).ffill().bfill()
+    df_staff["OBV_MA20"] = df_obv["OBV_MA20"].reindex(df_staff.index).ffill().bfill()
+    df_staff["MTM40"] = df_mtm["MTM40"].reindex(df_staff.index).ffill().bfill()
+    df_staff["MTM60"] = df_mtm["MTM60"].reindex(df_staff.index).ffill().bfill()
 
     # 週線資料映射回每日日期（僅在週線點位有值，其餘為 null 搭配 connectNulls=true，保持曲線平滑！）
     ch_sub = df_ch.loc[(df_ch.index >= start_dt) & (df_ch.index <= end_dt)]
@@ -46,8 +53,8 @@ def build_echarts_html(
 
     dates = [d.strftime("%Y/%m/%d") for d in df_staff.index]
 
-    def _to_list(series: pd.Series) -> List[Any]:
-        return [None if pd.isna(v) else round(float(v), 2) for v in series]
+    def _to_list(series: pd.Series, digits: int = 2) -> List[Any]:
+        return [None if pd.isna(v) else round(float(v), digits) for v in series]
 
     def _to_weekly_sparse(weekly_df: pd.DataFrame, col: str, digits: int = 2) -> List[Any]:
         s = weekly_df[col].reindex(df_staff.index)
@@ -67,8 +74,13 @@ def build_echarts_html(
         "ub_d": _to_list(df_staff["UB"]),
         "ma20_d": _to_list(df_staff["MA20"]),
         "lb_d": _to_list(df_staff["LB"]),
-        "wk_d": [None if pd.isna(v) else round(float(v), 1) for v in df_staff["WeekK"]],
-        "wd_d": [None if pd.isna(v) else round(float(v), 1) for v in df_staff["WeekD"]],
+        "wk_d": _to_list(df_staff["WeekK"], 1),
+        "wd_d": _to_list(df_staff["WeekD"], 1),
+        "obv": _to_list(df_staff["OBV"], 0),
+        "obv_ma5": _to_list(df_staff["OBV_MA5"], 0),
+        "obv_ma20": _to_list(df_staff["OBV_MA20"], 0),
+        "mtm40": _to_list(df_staff["MTM40"], 2),
+        "mtm60": _to_list(df_staff["MTM60"], 2),
         # 週線稀疏點（搭配 connectNulls: true 繪製平滑週線）
         "ch_close": _to_weekly_sparse(ch_sub, "Close", 2),
         "ch_ub": _to_weekly_sparse(ch_sub, "UB", 2),
@@ -134,7 +146,7 @@ def build_echarts_html(
   #chart-wrap {{
     position: relative;
     width: 100%;
-    height: 820px;
+    height: 1120px;
     touch-action: pan-y;
   }}
   #main-chart {{
@@ -207,7 +219,7 @@ def build_echarts_html(
     <button class="range-btn" onclick="setRange('1Y', this)">1Y</button>
     <button class="range-btn active" onclick="setRange('ALL', this)">All</button>
   </div>
-  <div class="hint-pill">📱 手機按住左右滑動對齊三圖虛線，放開顯示數據卡</div>
+  <div class="hint-pill">📱 手機按住左右滑動對齊五圖虛線，放開顯示數據卡</div>
 </div>
 
 <div id="drag-date-pill"></div>
@@ -231,6 +243,10 @@ function fmt(v, digits = 2) {{
   return (v === null || v === undefined) ? '-' : Number(v).toFixed(digits);
 }}
 
+function fmtInt(v) {{
+  return (v === null || v === undefined) ? '-' : Math.round(Number(v)).toLocaleString('en-US');
+}}
+
 function renderCard(idx) {{
   if (idx < 0 || idx >= D.dates.length) return;
   const dt = D.dates[idx];
@@ -252,8 +268,14 @@ function renderCard(idx) {{
     <div class="row-item"><span><i class="dot" style="background:#ea580c"></i>20週均線</span><span>${{fmt(D.ma20_d[idx])}}</span></div>
     <div class="row-item"><span><i class="dot" style="background:#0d9488"></i>通道下緣</span><span>${{fmt(D.lb_d[idx])}}</span></div>
     <div class="sep"></div>
-    <div class="row-item"><span><i class="dot" style="background:#2563eb"></i>週 K</span><span>${{fmt(D.wk_d[idx], 1)}}</span></div>
-    <div class="row-item"><span><i class="dot" style="background:#f97316"></i>週 D</span><span>${{fmt(D.wd_d[idx], 1)}}</span></div>
+    <div class="row-item"><span><i class="dot" style="background:#2563eb"></i>週 K / D</span><span>${{fmt(D.wk_d[idx], 1)}} / ${{fmt(D.wd_d[idx], 1)}}</span></div>
+    <div class="sep"></div>
+    <div class="row-item"><span><i class="dot" style="background:#f97316"></i>OBV (今)</span><span>${{fmtInt(D.obv[idx])}}</span></div>
+    <div class="row-item"><span><i class="dot" style="background:#5ED8E4"></i>OBV (5日)</span><span>${{fmtInt(D.obv_ma5[idx])}}</span></div>
+    <div class="row-item"><span><i class="dot" style="background:#A81FC7"></i>OBV (20日)</span><span>${{fmtInt(D.obv_ma20[idx])}}</span></div>
+    <div class="sep"></div>
+    <div class="row-item"><span><i class="dot" style="background:#f97316"></i>MTM (40日)</span><span>${{fmt(D.mtm40[idx])}}</span></div>
+    <div class="row-item"><span><i class="dot" style="background:#5ED8E4"></i>MTM (60日)</span><span>${{fmt(D.mtm60[idx])}}</span></div>
   `;
   cardDom.style.display = 'block';
 }}
@@ -280,38 +302,41 @@ const option = {{
   }},
   title: [
     {{ text: D.title_staff, left: 6, top: 2, textStyle: {{ fontSize: 13, fontWeight: 700, color: '#0f172a' }} }},
-    {{ text: '樂活通道（週線 4 位階）', left: 6, top: '42.5%', textStyle: {{ fontSize: 13, fontWeight: 700, color: '#0f172a' }} }},
-    {{ text: '週 KD（9 週）', left: 6, top: '72.5%', textStyle: {{ fontSize: 13, fontWeight: 700, color: '#0f172a' }} }}
+    {{ text: '樂活通道（週線 4 位階）', left: 6, top: '31.5%', textStyle: {{ fontSize: 13, fontWeight: 700, color: '#0f172a' }} }},
+    {{ text: '週 KD（9 週）', left: 6, top: '53.5%', textStyle: {{ fontSize: 13, fontWeight: 700, color: '#0f172a' }} }},
+    {{ text: 'OBV 能量潮（橘 今天 / 青綠 5日 / 紫 20日）', left: 6, top: '68.0%', textStyle: {{ fontSize: 13, fontWeight: 700, color: '#0f172a' }} }},
+    {{ text: 'MTM 動量指標（橘 40日 / 青綠 60日）', left: 6, top: '81.5%', textStyle: {{ fontSize: 13, fontWeight: 700, color: '#0f172a' }} }}
   ],
   grid: [
-    {{ left: 42, right: rightMargin, top: 30, height: '35%' }},
-    {{ left: 42, right: rightMargin, top: '46%', height: '23%' }},
-    {{ left: 42, right: rightMargin, top: '76%', height: '14%' }}
+    {{ left: 48, right: rightMargin, top: 28, height: '25.5%' }},
+    {{ left: 48, right: rightMargin, top: '34%', height: '16.5%' }},
+    {{ left: 48, right: rightMargin, top: '56%', height: '9.5%' }},
+    {{ left: 48, right: rightMargin, top: '70.5%', height: '9.0%' }},
+    {{ left: 48, right: rightMargin, top: '84%', height: '9.0%' }}
   ],
   xAxis: [
     {{
-      type: 'category',
-      gridIndex: 0,
-      data: D.dates,
-      boundaryGap: false,
-      axisLine: {{ lineStyle: {{ color: '#cbd5e1' }} }},
-      axisLabel: {{ show: false }},
+      type: 'category', gridIndex: 0, data: D.dates, boundaryGap: false,
+      axisLine: {{ lineStyle: {{ color: '#cbd5e1' }} }}, axisLabel: {{ show: false }},
       axisPointer: {{ show: true, label: {{ show: false }} }}
     }},
     {{
-      type: 'category',
-      gridIndex: 1,
-      data: D.dates,
-      boundaryGap: false,
-      axisLine: {{ lineStyle: {{ color: '#cbd5e1' }} }},
-      axisLabel: {{ show: false }},
+      type: 'category', gridIndex: 1, data: D.dates, boundaryGap: false,
+      axisLine: {{ lineStyle: {{ color: '#cbd5e1' }} }}, axisLabel: {{ show: false }},
       axisPointer: {{ show: true, label: {{ show: false }} }}
     }},
     {{
-      type: 'category',
-      gridIndex: 2,
-      data: D.dates,
-      boundaryGap: false,
+      type: 'category', gridIndex: 2, data: D.dates, boundaryGap: false,
+      axisLine: {{ lineStyle: {{ color: '#cbd5e1' }} }}, axisLabel: {{ show: false }},
+      axisPointer: {{ show: true, label: {{ show: false }} }}
+    }},
+    {{
+      type: 'category', gridIndex: 3, data: D.dates, boundaryGap: false,
+      axisLine: {{ lineStyle: {{ color: '#cbd5e1' }} }}, axisLabel: {{ show: false }},
+      axisPointer: {{ show: true, label: {{ show: false }} }}
+    }},
+    {{
+      type: 'category', gridIndex: 4, data: D.dates, boundaryGap: false,
       axisLine: {{ lineStyle: {{ color: '#cbd5e1' }} }},
       axisLabel: {{ color: '#64748b', fontSize: 11, showMaxLabel: true }},
       axisPointer: {{ show: true, label: {{ show: true }} }}
@@ -320,12 +345,21 @@ const option = {{
   yAxis: [
     {{ scale: true, gridIndex: 0, splitLine: {{ lineStyle: {{ color: '#f1f5f9' }} }}, axisLabel: {{ color: '#64748b', fontSize: 11 }} }},
     {{ scale: true, gridIndex: 1, splitLine: {{ lineStyle: {{ color: '#f1f5f9' }} }}, axisLabel: {{ color: '#64748b', fontSize: 11 }} }},
-    {{ min: 0, max: 100, interval: 50, gridIndex: 2, splitLine: {{ lineStyle: {{ color: '#f1f5f9' }} }}, axisLabel: {{ color: '#64748b', fontSize: 11 }} }}
+    {{ min: 0, max: 100, interval: 50, gridIndex: 2, splitLine: {{ lineStyle: {{ color: '#f1f5f9' }} }}, axisLabel: {{ color: '#64748b', fontSize: 11 }} }},
+    {{
+      scale: true, gridIndex: 3, splitNumber: 2,
+      splitLine: {{ lineStyle: {{ color: '#f1f5f9' }} }},
+      axisLabel: {{
+        color: '#64748b', fontSize: 10,
+        formatter: (v) => Math.abs(v) >= 10000 ? (v / 10000).toFixed(0) + '萬' : v
+      }}
+    }},
+    {{ scale: true, gridIndex: 4, splitNumber: 2, splitLine: {{ lineStyle: {{ color: '#f1f5f9' }} }}, axisLabel: {{ color: '#64748b', fontSize: 10 }} }}
   ],
   dataZoom: [
     {{
       type: 'slider',
-      xAxisIndex: [0, 1, 2],
+      xAxisIndex: [0, 1, 2, 3, 4],
       startValue: 0,
       endValue: {max(len(dates) - 1, 0)},
       bottom: 4,
@@ -405,6 +439,36 @@ const option = {{
     {{
       name: '週D', type: 'line', xAxisIndex: 2, yAxisIndex: 2, data: D.kd_d, connectNulls: true, showSymbol: false,
       lineStyle: {{ color: '#f97316', width: 1.7 }}
+    }},
+
+    // Grid 3: OBV 能量潮（今橘 / 5日青綠 / 20日紫）
+    {{
+      name: 'OBV今', type: 'line', xAxisIndex: 3, yAxisIndex: 3, data: D.obv, showSymbol: false,
+      lineStyle: {{ color: '#f97316', width: 1.7 }}
+    }},
+    {{
+      name: 'OBV5日', type: 'line', xAxisIndex: 3, yAxisIndex: 3, data: D.obv_ma5, showSymbol: false,
+      lineStyle: {{ color: '#5ED8E4', width: 1.5 }}
+    }},
+    {{
+      name: 'OBV20日', type: 'line', xAxisIndex: 3, yAxisIndex: 3, data: D.obv_ma20, showSymbol: false,
+      lineStyle: {{ color: '#A81FC7', width: 1.5 }}
+    }},
+
+    // Grid 4: MTM 動量指標（40日橘 / 60日青綠）
+    {{
+      name: 'MTM40', type: 'line', xAxisIndex: 4, yAxisIndex: 4, data: D.mtm40, showSymbol: false,
+      lineStyle: {{ color: '#f97316', width: 1.7 }},
+      markLine: {{
+        silent: true,
+        symbol: 'none',
+        label: {{ show: false }},
+        data: [{{ yAxis: 0, lineStyle: {{ color: '#64748b', type: 'dotted', width: 1.2 }} }}]
+      }}
+    }},
+    {{
+      name: 'MTM60', type: 'line', xAxisIndex: 4, yAxisIndex: 4, data: D.mtm60, showSymbol: false,
+      lineStyle: {{ color: '#5ED8E4', width: 1.5 }}
     }}
   ]
 }};
@@ -422,23 +486,35 @@ function getIndexFromClientX(clientX) {{
 
 let isTouching = false;
 let lastTouchIdx = -1;
+let lastTouchX = 0;
+let lastTouchY = 0;
 
-// 電腦滑鼠移動：即時同步三圖虛線 + 顯示數據卡（自動避開滑鼠所在側，不遮擋視線）
-chartDom.addEventListener('mousemove', (e) => {{
-  if (isTouching) return;
+function positionCard(clientX, clientY) {{
   const rect = chartDom.getBoundingClientRect();
-  const isLeftHalf = (e.clientX - rect.left) < (rect.width * 0.5);
+  const isLeftHalf = (clientX - rect.left) < (rect.width * 0.5);
   if (isLeftHalf) {{
     cardDom.style.left = 'auto';
     cardDom.style.right = (rightMargin + 8) + 'px';
   }} else {{
     cardDom.style.right = 'auto';
-    cardDom.style.left = '48px';
+    cardDom.style.left = '52px';
   }}
+  // 垂直跟隨游標或手指所在那一欄，並確保完整留在容器內
+  const relY = clientY - rect.top;
+  const cardH = cardDom.offsetHeight || 340;
+  const maxTop = Math.max(8, rect.height - cardH - 40);
+  const targetTop = Math.max(8, Math.min(maxTop, relY - cardH * 0.35));
+  cardDom.style.top = targetTop + 'px';
+}}
+
+// 電腦滑鼠移動：即時同步五圖虛線 + 顯示並跟隨所在欄位的數據卡
+chartDom.addEventListener('mousemove', (e) => {{
+  if (isTouching) return;
   const idx = getIndexFromClientX(e.clientX);
   if (idx >= 0) {{
     chart.dispatchAction({{ type: 'showTip', seriesIndex: 5, dataIndex: idx }});
     renderCard(idx);
+    positionCard(e.clientX, e.clientY);
   }}
 }});
 
@@ -449,7 +525,7 @@ chartDom.addEventListener('mouseleave', () => {{
   }}
 }});
 
-// 手機觸控：按壓移動時只顯示貫穿三圖的虛線與日期膠囊，放開手指才顯示數據卡！
+// 手機觸控：按壓移動時只顯示貫穿五圖的虛線與日期膠囊，放開手指才在該欄位顯示數據卡！
 chartDom.addEventListener('touchstart', (e) => {{
   if (e.touches.length !== 1) return;
   const rect = chartDom.getBoundingClientRect();
@@ -459,7 +535,9 @@ chartDom.addEventListener('touchstart', (e) => {{
 
   isTouching = true;
   hideCard();
-  const idx = getIndexFromClientX(e.touches[0].clientX);
+  lastTouchX = e.touches[0].clientX;
+  lastTouchY = e.touches[0].clientY;
+  const idx = getIndexFromClientX(lastTouchX);
   if (idx >= 0) {{
     lastTouchIdx = idx;
     chart.dispatchAction({{ type: 'showTip', seriesIndex: 5, dataIndex: idx }});
@@ -471,7 +549,9 @@ chartDom.addEventListener('touchstart', (e) => {{
 chartDom.addEventListener('touchmove', (e) => {{
   if (!isTouching || e.touches.length !== 1) return;
   e.preventDefault(); // 防止左右滑動查價時頁面亂捲動或縮放
-  const idx = getIndexFromClientX(e.touches[0].clientX);
+  lastTouchX = e.touches[0].clientX;
+  lastTouchY = e.touches[0].clientY;
+  const idx = getIndexFromClientX(lastTouchX);
   if (idx >= 0) {{
     lastTouchIdx = idx;
     chart.dispatchAction({{ type: 'showTip', seriesIndex: 5, dataIndex: idx }});
@@ -486,6 +566,7 @@ chartDom.addEventListener('touchend', () => {{
   if (lastTouchIdx >= 0) {{
     chart.dispatchAction({{ type: 'showTip', seriesIndex: 5, dataIndex: lastTouchIdx }});
     renderCard(lastTouchIdx);
+    positionCard(lastTouchX, lastTouchY);
   }}
 }});
 

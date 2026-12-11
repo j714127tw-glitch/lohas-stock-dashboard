@@ -354,6 +354,79 @@ def compute_weekly_kd(df_daily: pd.DataFrame, period: int = 9) -> WeeklyKDResult
 
 
 @dataclass
+class OBVResult:
+    df: pd.DataFrame  # 含 OBV, OBV_MA5, OBV_MA20（單位：張）
+    latest_obv: float
+    latest_ma5: float
+    latest_ma20: float
+    above_ma20: bool
+
+
+def compute_obv(df_daily: pd.DataFrame, ma_short: int = 5, ma_long: int = 20) -> OBVResult:
+    """
+    計算日線 OBV（能量潮指標，換算為「張」= 股數 / 1000）與 5 日、20 日均線。
+    """
+    if df_daily.empty or len(df_daily) < ma_long:
+        raise ValueError("日線資料不足，無法計算 OBV。")
+
+    close = df_daily["Close"].to_numpy(dtype=float)
+    vol_lots = df_daily["Volume"].to_numpy(dtype=float) / 1000.0  # 換算為張
+
+    direction = np.zeros(len(close), dtype=float)
+    diff = np.diff(close, prepend=close[0])
+    direction[diff > 0] = 1.0
+    direction[diff < 0] = -1.0
+
+    obv_vals = np.cumsum(direction * vol_lots)
+    out = pd.DataFrame(index=df_daily.index)
+    out["OBV"] = obv_vals
+    out["OBV_MA5"] = out["OBV"].rolling(ma_short).mean()
+    out["OBV_MA20"] = out["OBV"].rolling(ma_long).mean()
+
+    latest_obv = float(out["OBV"].iloc[-1])
+    latest_ma5 = float(out["OBV_MA5"].iloc[-1]) if not pd.isna(out["OBV_MA5"].iloc[-1]) else latest_obv
+    latest_ma20 = float(out["OBV_MA20"].iloc[-1]) if not pd.isna(out["OBV_MA20"].iloc[-1]) else latest_obv
+
+    return OBVResult(
+        df=out,
+        latest_obv=latest_obv,
+        latest_ma5=latest_ma5,
+        latest_ma20=latest_ma20,
+        above_ma20=bool(latest_obv >= latest_ma20),
+    )
+
+
+@dataclass
+class MTMResult:
+    df: pd.DataFrame  # 含 MTM40, MTM60
+    latest_mtm40: float
+    latest_mtm60: float
+    above_zero: bool
+
+
+def compute_mtm(df_daily: pd.DataFrame, period1: int = 40, period2: int = 60) -> MTMResult:
+    """
+    計算日線雙週期 MTM（動量指標）：MTM40 與 MTM60。
+    """
+    if df_daily.empty or len(df_daily) < period2 + 2:
+        raise ValueError("日線資料不足，無法計算 MTM。")
+
+    out = pd.DataFrame(index=df_daily.index)
+    out["MTM40"] = df_daily["Close"] - df_daily["Close"].shift(period1)
+    out["MTM60"] = df_daily["Close"] - df_daily["Close"].shift(period2)
+
+    latest_mtm40 = float(out["MTM40"].iloc[-1]) if not pd.isna(out["MTM40"].iloc[-1]) else 0.0
+    latest_mtm60 = float(out["MTM60"].iloc[-1]) if not pd.isna(out["MTM60"].iloc[-1]) else 0.0
+
+    return MTMResult(
+        df=out,
+        latest_mtm40=latest_mtm40,
+        latest_mtm60=latest_mtm60,
+        above_zero=bool(latest_mtm40 > 0),
+    )
+
+
+@dataclass
 class ResonanceSummary:
     staff_05y: Optional[FiveLineResult]
     staff_1y: Optional[FiveLineResult]
