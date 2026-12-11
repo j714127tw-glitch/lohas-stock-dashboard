@@ -37,6 +37,26 @@ st.markdown(
         padding: 14px 16px;
         margin-bottom: 8px;
     }
+    .card-cool {
+        background-color: #f0fdf4;
+        border: 1px solid #bbf7d0;
+        border-left: 5px solid #16a34a;
+    }
+    .card-hot {
+        background-color: #fef2f2;
+        border: 1px solid #fecaca;
+        border-left: 5px solid #dc2626;
+    }
+    .card-good {
+        background-color: #f0fdfa;
+        border: 1px solid #99f6e4;
+        border-left: 5px solid #0d9488;
+    }
+    .card-warn {
+        background-color: #fffbeb;
+        border: 1px solid #fde68a;
+        border-left: 5px solid #d97706;
+    }
     .metric-title {
         font-size: 0.85rem;
         color: #64748b;
@@ -521,23 +541,42 @@ with tab_overview:
     # 四張核心摘要卡片
     c1, c2, c3, c4 = st.columns(4)
     with c1:
+        lvl = current_staff.level
+        if lvl in (1, 2):
+            staff_cls = "metric-card card-cool"
+            staff_badge = "❄️ 偏冷低估"
+        elif lvl in (5, 6):
+            staff_cls = "metric-card card-hot"
+            staff_badge = "🔥 偏熱高估"
+        else:
+            staff_cls = "metric-card"
+            staff_badge = "⚖️ 合理區間"
+
+        cv_val = current_staff.cv_pct
+        cv_hint = "波動溫和" if cv_val < 10 else ("波動適中" if cv_val <= 25 else "波動較大")
         st.markdown(
             f"""
-            <div class="metric-card">
-                <div class="metric-title">五線譜位置（{current_staff.years:g}年）</div>
+            <div class="{staff_cls}">
+                <div class="metric-title">五線譜位置（{current_staff.years:g}年）｜{staff_badge}</div>
                 <div class="metric-value">{current_staff.level_label}</div>
-                <div class="metric-sub">趨勢線 TL: {current_staff.latest_tl:.2f}｜變異係數 CV: {current_staff.cv_pct:.2f}%</div>
+                <div class="metric-sub">趨勢線 TL: {current_staff.latest_tl:.2f}｜CV: {cv_val:.1f}%（{cv_hint}）</div>
             </div>
             """,
             unsafe_allow_html=True,
         )
     with c2:
         ch = resonance.channel
+        if ch.level in (1, 4):
+            ch_cls = "metric-card card-warn"
+            ch_badge = "⚠️ 警告（偏離通道）"
+        else:
+            ch_cls = "metric-card card-good"
+            ch_badge = "✅ GOOD（通道內）"
         reclaim_txt = "｜🔥 剛站回通道內" if ch.just_reclaimed_lb else ""
         st.markdown(
             f"""
-            <div class="metric-card">
-                <div class="metric-title">樂活通道位置（4位階）</div>
+            <div class="{ch_cls}">
+                <div class="metric-title">樂活通道（4位階）｜{ch_badge}</div>
                 <div class="metric-value">{ch.level_label}</div>
                 <div class="metric-sub">距上緣 {ch.dist_ub_pct:+.1f}%｜距下緣 {ch.dist_lb_pct:+.1f}%{reclaim_txt}</div>
             </div>
@@ -558,15 +597,26 @@ with tab_overview:
         )
     with c4:
         slope_icon = "📈 正斜率" if current_staff.is_positive_slope else "📉 負斜率"
+        r2 = current_staff.r_squared
+        r2_hint = "🟢 解釋力佳" if r2 >= 0.6 else ("🟡 解釋力普通" if r2 >= 0.3 else "🔴 解釋力弱")
         st.markdown(
             f"""
             <div class="metric-card">
-                <div class="metric-title">趨勢線斜率 & 解釋力 R²</div>
-                <div class="metric-value">R² = {current_staff.r_squared:.3f}</div>
+                <div class="metric-title">趨勢線斜率 & 解釋力 R²｜{r2_hint}</div>
+                <div class="metric-value">R² = {r2:.3f}</div>
                 <div class="metric-sub">{slope_icon}（年化 {current_staff.annual_slope_pct:+.1f}%）</div>
             </div>
             """,
             unsafe_allow_html=True,
+        )
+
+    with st.expander("📖 新手判讀小抄：怎麼用 R² 與 CV 篩選好標的？", expanded=False):
+        st.markdown(
+            """
+            - **決定係數 $R^2$（趨勢線準不準？）**：範圍 `0 ~ 1`，越接近 1 代表股價越乖乖沿著直線趨勢走。**建議優先挑選 `R² ≥ 0.6` 且為「正斜率」的標的**（若負斜率又高 $R^2$ 代表一路規律下跌，請避開）。
+            - **變異係數 $CV$（股價波動大不大？）**：衡量上下震盪幅度。**`8% ~ 20%`** 最理想（有價差又不過度劇烈）；`< 6%` 波動極小較適合長抱領息；`> 25%` 震盪劇烈，建議嚴格分批並搭配通道濾網。
+            - **看盤黃金口訣**：`3.5Y 正斜率` ＋ `R² ≥ 0.6` ＋ `五線譜 ❄️ 位階 1~2` ＋ `通道 ✅ GOOD`（若通道亮 `⚠️ 警告` 代表正跌出通道外，建議等站回下緣再進場）。
+            """
         )
 
     # 多週期共振檢核表
