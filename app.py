@@ -114,8 +114,9 @@ def plot_synced_charts(
     df_ch: pd.DataFrame,
     df_kd: pd.DataFrame,
     title_prefix: str,
+    touch_inspect_mode: bool = True,
 ) -> go.Figure:
-    """繪製三圖同步縮放圖表（樂活五線譜 + 樂活通道 + 週KD），並提供統一跨圖提示與底部日期拉桿。"""
+    """繪製三圖同步縮放圖表（樂活五線譜 + 樂活通道 + 週KD），並提供跨圖貫穿十字線與底部日期拉桿。"""
     df_staff = res.df.copy()
     start_dt = df_staff.index[0]
     end_dt = df_staff.index[-1]
@@ -149,12 +150,12 @@ def plot_synced_charts(
         rows=3,
         cols=1,
         shared_xaxes=True,
-        vertical_spacing=0.06,
+        vertical_spacing=0.05,
         row_heights=[0.44, 0.34, 0.22],
         subplot_titles=(
-            f"{title_prefix} — 樂活五線譜（{res.years:g}年，{start_dt:%Y/%m/%d} ~ {end_dt:%Y/%m/%d}，{res.trading_days} 交易日）",
-            "樂活通道（週線：20週均線 & 近20週振幅外推上下緣，共 4 個位階）",
-            "週 KD（9 週 RSV，K、D 各以 1/3 平滑）",
+            f"樂活五線譜（{res.years:g}年：{start_dt:%Y/%m/%d} ~ {end_dt:%Y/%m/%d}）",
+            "樂活通道（週線 4 位階）",
+            "週 KD（9 週）",
         ),
     )
 
@@ -325,16 +326,16 @@ def plot_synced_charts(
             xref="x domain",
             y=val,
             yref="y",
-            text=f"— {short_lbl} {val:.2f}",
+            text=f"{short_lbl} {val:.2f}",
             showarrow=False,
             xanchor="left",
-            font=dict(size=11, color=color),
+            font=dict(size=10, color=color),
         )
 
     # 右側線條末端標籤（樂活通道）
     for val_ch, lbl_txt, clr in [
         (latest_ub, "上緣", "#0d9488"),
-        (latest_ma20, "20週均線", "#ea580c"),
+        (latest_ma20, "20週均", "#ea580c"),
         (latest_lb, "下緣", "#0d9488"),
     ]:
         fig.add_annotation(
@@ -342,10 +343,10 @@ def plot_synced_charts(
             xref="x2 domain",
             y=val_ch,
             yref="y2",
-            text=f"— {lbl_txt} {val_ch:.2f}",
+            text=f"{lbl_txt} {val_ch:.2f}",
             showarrow=False,
             xanchor="left",
-            font=dict(size=11, color=clr),
+            font=dict(size=10, color=clr),
         )
 
     # 快捷時間按鈕（綁定在主軸 xaxis3 上以確保所有區間與 rangeslider 同步）+ 底部日期拉桿
@@ -362,26 +363,21 @@ def plot_synced_charts(
         activecolor="#0f766e",
         font=dict(size=11),
         x=0,
-        y=1.06,
+        y=1.045,
     )
 
     fig.update_layout(
-        height=940,
-        margin=dict(l=12, r=130, t=78, b=20),
+        height=880,
+        margin=dict(l=8, r=92, t=58, b=16),
+        showlegend=False,
+        dragmode=False if touch_inspect_mode else "zoom",
         hovermode="x",
+        hoversubplots="axis",
         hoverlabel=dict(
             bgcolor="rgba(255, 255, 255, 0.96)",
             bordercolor="#cbd5e1",
             font=dict(size=12, color="#0f172a"),
             align="left",
-        ),
-        legend=dict(
-            orientation="h",
-            yanchor="bottom",
-            y=1.01,
-            xanchor="left",
-            x=0,
-            font=dict(size=11),
         ),
         plot_bgcolor="#ffffff",
         xaxis3=dict(
@@ -599,7 +595,10 @@ with tab_overview:
         st.markdown(" **檢核說明：** " + " ｜ ".join(resonance.reasons))
 
     # 三圖同步縮放 + 底部日期拉桿
-    st.caption("💡 提示：可直接框選任一圖表放大、點選左上角 `1M / 3M / 6M / YTD / 1Y / All`，或拖曳最底部日期拉桿，三張圖會同步縮放對齊。")
+    touch_inspect = st.checkbox(
+        "👆 查價模式（手機/滑鼠滑動直接召喚十字線，防誤觸放大；欲框選放大請取消勾選）",
+        value=True,
+    )
     st.plotly_chart(
         plot_synced_charts(
             current_staff,
@@ -607,8 +606,10 @@ with tab_overview:
             resonance.channel.df,
             resonance.weekly_kd.df,
             f"{base_code} {display_name}",
+            touch_inspect_mode=touch_inspect,
         ),
         use_container_width=True,
+        config={"displayModeBar": not touch_inspect},
     )
 
 with tab_backtest:
