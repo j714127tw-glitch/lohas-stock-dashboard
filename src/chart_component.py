@@ -313,7 +313,7 @@ const option = {{
       data: D.dates,
       boundaryGap: false,
       axisLine: {{ lineStyle: {{ color: '#cbd5e1' }} }},
-      axisLabel: {{ color: '#64748b', fontSize: 11 }},
+      axisLabel: {{ color: '#64748b', fontSize: 11, showMaxLabel: true }},
       axisPointer: {{ show: true, label: {{ show: true }} }}
     }}
   ],
@@ -324,15 +324,10 @@ const option = {{
   ],
   dataZoom: [
     {{
-      type: 'inside',
-      xAxisIndex: [0, 1, 2],
-      zoomOnMouseWheel: false,
-      moveOnMouseMove: false,
-      moveOnMouseWheel: false
-    }},
-    {{
       type: 'slider',
       xAxisIndex: [0, 1, 2],
+      startValue: 0,
+      endValue: {max(len(dates) - 1, 0)},
       bottom: 4,
       height: 24,
       borderColor: '#cbd5e1',
@@ -506,7 +501,7 @@ function setRange(tag, btnEl) {{
   let target = new Date(lastDate);
 
   if (tag === 'ALL') {{
-    chart.dispatchAction({{ type: 'dataZoom', start: 0, end: 100 }});
+    chart.dispatchAction({{ type: 'dataZoom', dataZoomIndex: 0, startValue: 0, endValue: n - 1 }});
     return;
   }} else if (tag === '1M') {{
     target.setMonth(target.getMonth() - 1);
@@ -530,6 +525,7 @@ function setRange(tag, btnEl) {{
 
   chart.dispatchAction({{
     type: 'dataZoom',
+    dataZoomIndex: 0,
     startValue: startIdx,
     endValue: n - 1
   }});
