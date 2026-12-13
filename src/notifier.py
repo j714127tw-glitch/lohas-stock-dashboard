@@ -8,12 +8,16 @@ from typing import List, Optional, Tuple
 import requests
 
 
+EXCLUDED_TELEGRAM_CATEGORIES = {"槓桿/反向", "債券型"}
+
+
 def _format_item_line(r: dict) -> str:
     """格式化單檔標的推播列。"""
     kd_tag = "金叉" if r.get("kd_golden_cross") else ("偏冷" if r.get("kd_oversold") else "")
     kd_str = f"KD {r['week_k']:.0f}/{r['week_d']:.0f}" + (f"({kd_tag})" if kd_tag else "")
     ch_tag = "站回下緣" if r.get("channel_just_reclaimed") else f"通{r['channel_level']}"
-    tag_type = "ETF" if r["type"] == "ETF" else "股"
+    cat = r.get("category", "")
+    tag_type = f"ETF・{cat}" if r["type"] == "ETF" and cat else ("ETF" if r["type"] == "ETF" else "權值股")
     return (
         f"• <b>{r['code']} {r['name']}</b> [{tag_type}] 現價 <code>{r['close']:.2f}</code>\n"
         f"  3.5Y位階<b>{r['staff_35y_level']}</b>(R² {r['staff_35y_r2']:.2f})｜{ch_tag}｜{kd_str}"
@@ -26,47 +30,63 @@ def build_telegram_messages(
     dashboard_url: str = "",
     max_items_per_section: int = 15,
 ) -> List[str]:
-    """將掃描結果組裝為符合 Telegram 4096 字元限制的多則訊息。"""
+    """將嚴選後的掃描結果組裝為符合 Telegram 4096 字元限制的推播訊息。"""
     mode_label = "13:00 盤中預警" if mode == "intraday" else "收盤校正總結"
     header = (
-        f"📈 <b>台股樂活五線譜日報（{mode_label}）</b>\n"
+        f"📈 <b>台股樂活五線譜嚴選日報（{mode_label}）</b>\n"
         f"🕒 時間：{payload['scan_time']}\n"
-        f"🔎 掃描：{payload['evaluated_count']} 檔（全市場 ETF + 市值前 300 大）\n"
+        f"🔎 掃描：{payload['evaluated_count']} 檔（全市場 ETF + 市值前 200 大）\n"
+        f"🎯 嚴選條件：R²≥0.70｜通道位階2｜週K&lt;25｜排除槓桿/債券\n"
         f"━━━━━━━━━━━━━━━━━━\n"
     )
 
     items = payload.get("items", [])
 
-    # 1. 強勢多週期共振買點
-    resonant_list = [
-        r for r in items
-        if r.get("is_resonant") and r.get("staff_35y_r2", 0) >= 0.4
-    ]
-    # 2. 短天期正斜率位階 1 波段訊號
+    # 套用嚴選基礎濾網（排除槓桿/反向與債券型，保留總經原物料與其餘原型標的）
+    def _pass_strict(r: dict) -> bool:
+        if r.get("category") in EXCLUDED_TELEGRAM_CATEGORIES:
+            return False
+        if r.get("staff_35y_r2", 0) < 0.70:
+            return False
+        if r.get("channel_level") != 2:
+            return False
+        if r.get("week_k", 100) >= 25.0:
+            return False
+        return True
+
+    strict_items = [r for r in items if _pass_strict(r)]
+
+    # 1. S 級全共振（0.5Y / 1Y / 3.5Y 全正斜率 + 3.5Y 位階 1~2 + 通道 2 + 週K<25）
+    tier_s_list = [r for r in strict_items if r.get("resonance_tier") == "S"]
+    # 2. A 級長多缺角買點（3.5Y 正斜率 + 位階 1~2 + 通道 2 + 週K<25）
+    tier_a_list = [r for r in strict_items if r.get("resonance_tier") == "A"]
+    # 3. 短天期正斜率位階 1 波段訊號（同樣符合嚴選濾網）
     short_buy_list = [
-        r for r in items
-        if r.get("is_short_buy") and not r.get("is_resonant")
-    ]
-    # 3. 3.5年正斜率低位階觀察名單（R² >= 0.6）
-    low_zone_list = [
-        r for r in items
-        if r.get("staff_35y_pos_slope")
-        and r.get("staff_35y_level") in (1, 2)
-        and not r.get("is_resonant")
-        and r.get("staff_35y_r2", 0) >= 0.6
+        r for r in strict_items
+        if r.get("is_short_buy") and r.get("resonance_tier") not in ("S", "A")
     ]
 
     sections: List[str] = []
 
-    if resonant_list:
-        lines = [f"🔥 <b>多週期共振買點（{len(resonant_list)} 檔）</b>"]
-        for r in resonant_list[:max_items_per_section]:
+    if tier_s_list:
+        lines = [f"🏆 <b>S級全週期共振（{len(tier_s_list)} 檔）</b>"]
+        for r in tier_s_list[:max_items_per_section]:
             lines.append(_format_item_line(r))
-        if len(resonant_list) > max_items_per_section:
-            lines.append(f"<i>...另有 {len(resonant_list) - max_items_per_section} 檔，請至儀表板查看</i>")
+        if len(tier_s_list) > max_items_per_section:
+            lines.append(f"<i>...另有 {len(tier_s_list) - max_items_per_section} 檔，請至儀表板查看</i>")
         sections.append("\n".join(lines))
     else:
-        sections.append("🔥 <b>多週期共振買點</b>：今日無符合條件標的")
+        sections.append("🏆 <b>S級全週期共振</b>：今日無符合條件標的")
+
+    if tier_a_list:
+        lines = [f"🔥 <b>A級長多缺角買點（{len(tier_a_list)} 檔）</b>"]
+        for r in tier_a_list[:max_items_per_section]:
+            lines.append(_format_item_line(r))
+        if len(tier_a_list) > max_items_per_section:
+            lines.append(f"<i>...另有 {len(tier_a_list) - max_items_per_section} 檔，請至儀表板查看</i>")
+        sections.append("\n".join(lines))
+    else:
+        sections.append("🔥 <b>A級長多缺角買點</b>：今日無符合條件標的")
 
     if short_buy_list:
         lines = [f"⚡ <b>短天期(0.5Y/1Y)正斜率位階1（{len(short_buy_list)} 檔）</b>"]
@@ -74,14 +94,6 @@ def build_telegram_messages(
             lines.append(_format_item_line(r))
         if len(short_buy_list) > max_items_per_section:
             lines.append(f"<i>...另有 {len(short_buy_list) - max_items_per_section} 檔</i>")
-        sections.append("\n".join(lines))
-
-    if low_zone_list:
-        lines = [f"💎 <b>3.5Y 正斜率低位階觀察（R²≥0.6，共 {len(low_zone_list)} 檔）</b>"]
-        for r in low_zone_list[:10]:
-            lines.append(_format_item_line(r))
-        if len(low_zone_list) > 10:
-            lines.append(f"<i>...另有 {len(low_zone_list) - 10} 檔</i>")
         sections.append("\n".join(lines))
 
     footer = ""

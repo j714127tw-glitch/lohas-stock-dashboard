@@ -19,7 +19,67 @@ def _is_tw_etf(code: str) -> bool:
     return 4 <= len(code) <= 6
 
 
-def fetch_tw_universe(top_n_stocks: int = 300) -> Tuple[List[dict], dict]:
+def classify_etf(code: str, name: str) -> str:
+    """根據台股 ETF 代號與名稱自動分類為 8 大特色類別。"""
+    c = code.strip().upper()
+    n = name.strip()
+
+    # 1. 槓桿 / 反向（優先判斷，避免被誤分到市值或原物料）
+    if (
+        c.endswith("L")
+        or c.endswith("R")
+        or any(k in n for k in ["正2", "反1", "反2", "2X", "槓桿", "反向"])
+    ):
+        return "槓桿/反向"
+
+    # 2. 債券型
+    if (
+        c.endswith("B")
+        or any(k in n for k in ["美債", "公債", "債", "國債", "投等", "金融債", "公司債"])
+    ):
+        return "債券型"
+
+    # 3. 總經原物料（原型期貨，不含正2/反1）
+    if (
+        c.endswith("U")
+        or any(k in n for k in ["黃金", "白銀", "石油", "原油", "黃豆", "銅", "原物料", "美元"])
+    ):
+        return "總經原物料"
+
+    # 4. 主動式
+    if c.endswith("A") or "主動" in n:
+        return "主動式"
+
+    # 5. 高股息
+    if any(k in n for k in ["高股息", "高息", "優息", "息收", "低波", "股息", "高填息", "雙息"]):
+        return "高股息"
+
+    # 6. 市值型 / 大盤指數
+    if any(
+        k in n
+        for k in [
+            "台灣50", "臺灣50", "台50", "市值", "藍籌", "標普500", "S&P500", "S&P 500",
+            "那斯達克", "NASDAQ", "道瓊", "費城半導體", "FANG", "美國TOP", "全球", "MSCI",
+            "中型100", "公司治理", "永續", "旗艦", "加權", "50",
+        ]
+    ):
+        return "市值型"
+
+    # 7. 海外市場型
+    if any(
+        k in n
+        for k in [
+            "中國", "A50", "滬深", "陸股", "香港", "恒生", "日經", "日本", "東證",
+            "歐洲", "德國", "印度", "越南", "韓國", "東協", "亞太", "美國", "美股",
+        ]
+    ):
+        return "海外市場型"
+
+    # 8. 其餘歸類為主題型（AI、半導體、電動車、5G、金融、太空、航太等）
+    return "主題型"
+
+
+def fetch_tw_universe(top_n_stocks: int = 200) -> Tuple[List[dict], dict]:
     """
     從證交所與櫃買中心 OpenAPI 動態取得：
       1. 全市場台股 ETF（上市 + 上櫃）
@@ -48,11 +108,13 @@ def fetch_tw_universe(top_n_stocks: int = 300) -> Tuple[List[dict], dict]:
                 if code:
                     twse_prices[code] = (name, price)
                     if _is_tw_etf(code):
+                        etf_name = name or code
                         etf_items[code] = {
                             "code": code,
                             "ticker": f"{code}.TW",
-                            "name": name or code,
+                            "name": etf_name,
                             "type": "ETF",
+                            "category": classify_etf(code, etf_name),
                             "market_cap": 0.0,
                         }
     except Exception:
@@ -79,6 +141,7 @@ def fetch_tw_universe(top_n_stocks: int = 300) -> Tuple[List[dict], dict]:
                         "ticker": f"{code}.TW",
                         "name": name or str(row.get("公司簡稱", code)).strip(),
                         "type": "STOCK",
+                        "category": "權值股",
                         "market_cap": mkt_cap,
                     }
     except Exception:
@@ -100,11 +163,13 @@ def fetch_tw_universe(top_n_stocks: int = 300) -> Tuple[List[dict], dict]:
                 if code:
                     tpex_prices[code] = (name, price)
                     if _is_tw_etf(code) and code not in etf_items:
+                        etf_name = name or code
                         etf_items[code] = {
                             "code": code,
                             "ticker": f"{code}.TWO",
-                            "name": name or code,
+                            "name": etf_name,
                             "type": "ETF",
+                            "category": classify_etf(code, etf_name),
                             "market_cap": 0.0,
                         }
     except Exception:
@@ -130,6 +195,7 @@ def fetch_tw_universe(top_n_stocks: int = 300) -> Tuple[List[dict], dict]:
                         "ticker": f"{code}.TWO",
                         "name": name or str(row.get("CompanyAbbreviation", code)).strip(),
                         "type": "STOCK",
+                        "category": "權值股",
                         "market_cap": mkt_cap,
                     }
     except Exception:

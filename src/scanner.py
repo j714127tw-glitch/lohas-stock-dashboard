@@ -51,7 +51,7 @@ def _extract_ticker_df(batch_df: pd.DataFrame, ticker: str, is_single: bool) -> 
 
 
 def run_batch_scan(
-    top_n_stocks: int = 300,
+    top_n_stocks: int = 200,
     limit: Optional[int] = None,
     chunk_size: int = 50,
     min_trading_days: int = 250,
@@ -113,6 +113,7 @@ def run_batch_scan(
                         "ticker": tk,
                         "name": meta["name"],
                         "type": meta["type"],
+                        "category": meta.get("category", "ETF" if meta["type"] == "ETF" else "權值股"),
                         "date": df.index[-1].strftime("%Y-%m-%d"),
                         "close": round(float(df["Close"].iloc[-1]), 2),
                         "staff_35y_years": s35.actual_years,
@@ -136,6 +137,7 @@ def run_batch_scan(
                         "kd_golden_cross": kd.is_golden_cross,
                         "kd_oversold": kd.is_oversold,
                         "is_resonant": res.is_resonant,
+                        "resonance_tier": res.resonance_tier,
                         "is_short_buy": is_short_buy,
                         "resonance_score": res.resonance_score,
                     }
@@ -176,7 +178,7 @@ def run_batch_scan(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="台股樂活五線譜與通道全市場掃描")
-    parser.add_argument("--top-n", type=int, default=300, help="納入市值前 N 大個股（預設 300）")
+    parser.add_argument("--top-n", type=int, default=200, help="納入市值前 N 大個股（預設 200）")
     parser.add_argument("--limit", type=int, default=None, help="僅測試前 N 檔（開發測試用）")
     parser.add_argument("--notify", action="store_true", help="掃描完成後發送 Telegram 通知")
     parser.add_argument("--mode", type=str, default="intraday", choices=["intraday", "close"], help="掃描時段標籤")

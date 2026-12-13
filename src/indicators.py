@@ -437,6 +437,7 @@ class ResonanceSummary:
     long_positive: bool
     in_buy_zone: bool  # 3.5Y 在位階 1 或 2
     is_resonant: bool  # 短中長期皆正斜率 且 3.5Y 在位階 1 or 2
+    resonance_tier: str  # "S" (全週期正斜率+通道2), "A" (3.5Y正+位階1~2+通道2+週K<25), ""
     resonance_score: int  # 綜合評分 (0~5)
     reasons: List[str]
 
@@ -456,6 +457,10 @@ def evaluate_resonance(df_daily: pd.DataFrame) -> ResonanceSummary:
     channel = compute_lohas_channel(df_daily)
     weekly_kd = compute_weekly_kd(df_daily)
 
+    all_short_positive = bool(
+        (staff_05y is not None and staff_05y.is_positive_slope)
+        and (staff_1y is not None and staff_1y.is_positive_slope)
+    )
     short_positive = bool(
         (staff_05y is not None and staff_05y.is_positive_slope)
         or (staff_1y is not None and staff_1y.is_positive_slope)
@@ -464,6 +469,13 @@ def evaluate_resonance(df_daily: pd.DataFrame) -> ResonanceSummary:
     in_buy_zone = staff_35y.level in (1, 2)
 
     is_resonant = bool(short_positive and long_positive and in_buy_zone)
+
+    resonance_tier = ""
+    if long_positive and in_buy_zone and channel.level == 2:
+        if all_short_positive:
+            resonance_tier = "S"
+        elif weekly_kd.latest_k < 25.0:
+            resonance_tier = "A"
 
     reasons: List[str] = []
     score = 0
@@ -505,6 +517,7 @@ def evaluate_resonance(df_daily: pd.DataFrame) -> ResonanceSummary:
         long_positive=long_positive,
         in_buy_zone=in_buy_zone,
         is_resonant=is_resonant,
+        resonance_tier=resonance_tier,
         resonance_score=score,
         reasons=reasons,
     )
