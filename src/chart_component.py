@@ -207,6 +207,30 @@ def build_echarts_html(
   .sep {{ border-top: 1px dashed #e2e8f0; margin: 4px 0; }}
   .dot {{ display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }}
   .row-item {{ display: flex; justify-content: space-between; gap: 10px; }}
+  /* 當前所在欄位的水平虛線與 Y 軸數值標籤 */
+  #h-crosshair {{
+    display: none;
+    position: absolute;
+    left: 48px;
+    border-top: 1.2px dashed #64748b;
+    pointer-events: none;
+    z-index: 500;
+  }}
+  #h-ylabel {{
+    display: none;
+    position: absolute;
+    left: 2px;
+    transform: translateY(-50%);
+    background: #0f766e;
+    color: #ffffff;
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 5px;
+    border-radius: 4px;
+    pointer-events: none;
+    z-index: 501;
+    white-space: nowrap;
+  }}
 </style>
 </head>
 <body>
@@ -226,6 +250,8 @@ def build_echarts_html(
 
 <div id="chart-wrap">
   <div id="main-chart"></div>
+  <div id="h-crosshair"></div>
+  <div id="h-ylabel"></div>
   <div id="data-card"></div>
 </div>
 
@@ -234,6 +260,8 @@ const D = {data_json};
 const chartDom = document.getElementById('main-chart');
 const cardDom = document.getElementById('data-card');
 const pillDom = document.getElementById('drag-date-pill');
+const hLineDom = document.getElementById('h-crosshair');
+const hLabelDom = document.getElementById('h-ylabel');
 const chart = echarts.init(chartDom);
 
 const isMobile = window.innerWidth < 640;
@@ -282,6 +310,44 @@ function renderCard(idx) {{
 
 function hideCard() {{
   cardDom.style.display = 'none';
+  hLineDom.style.display = 'none';
+  hLabelDom.style.display = 'none';
+}}
+
+function hideHorizontalCrosshair() {{
+  hLineDom.style.display = 'none';
+  hLabelDom.style.display = 'none';
+}}
+
+function updateHorizontalCrosshair(clientX, clientY) {{
+  const rect = chartDom.getBoundingClientRect();
+  const px = clientX - rect.left;
+  const py = clientY - rect.top;
+
+  for (let g = 0; g < 5; g++) {{
+    if (chart.containPixel({{ gridIndex: g }}, [px, py])) {{
+      const pt = chart.convertFromPixel({{ gridIndex: g }}, [px, py]);
+      if (!pt || isNaN(pt[1])) break;
+      const yVal = pt[1];
+      let txt = '';
+      if (g === 2) {{
+        txt = yVal.toFixed(1);
+      }} else if (g === 3) {{
+        txt = Math.abs(yVal) >= 10000 ? (yVal / 10000).toFixed(1) + '萬' : Math.round(yVal).toLocaleString('en-US');
+      }} else {{
+        txt = yVal.toFixed(2);
+      }}
+      hLineDom.style.top = py + 'px';
+      hLineDom.style.right = rightMargin + 'px';
+      hLineDom.style.display = 'block';
+
+      hLabelDom.innerText = txt;
+      hLabelDom.style.top = py + 'px';
+      hLabelDom.style.display = 'block';
+      return;
+    }}
+  }}
+  hideHorizontalCrosshair();
 }}
 
 const option = {{
@@ -507,9 +573,10 @@ function positionCard(clientX, clientY) {{
   cardDom.style.top = targetTop + 'px';
 }}
 
-// 電腦滑鼠移動：即時同步五圖虛線 + 顯示並跟隨所在欄位的數據卡
+// 電腦滑鼠移動：即時同步五圖垂直虛線 + 所在欄位水平虛線 + 數據卡
 chartDom.addEventListener('mousemove', (e) => {{
   if (isTouching) return;
+  updateHorizontalCrosshair(e.clientX, e.clientY);
   const idx = getIndexFromClientX(e.clientX);
   if (idx >= 0) {{
     chart.dispatchAction({{ type: 'showTip', seriesIndex: 5, dataIndex: idx }});
@@ -525,7 +592,7 @@ chartDom.addEventListener('mouseleave', () => {{
   }}
 }});
 
-// 手機觸控：按壓移動時只顯示貫穿五圖的虛線與日期膠囊，放開手指才在該欄位顯示數據卡！
+// 手機觸控：按壓移動時顯示貫穿五圖的垂直虛線 + 所在欄位水平虛線，放開手指才顯示數據卡！
 chartDom.addEventListener('touchstart', (e) => {{
   if (e.touches.length !== 1) return;
   const rect = chartDom.getBoundingClientRect();
@@ -537,6 +604,7 @@ chartDom.addEventListener('touchstart', (e) => {{
   hideCard();
   lastTouchX = e.touches[0].clientX;
   lastTouchY = e.touches[0].clientY;
+  updateHorizontalCrosshair(lastTouchX, lastTouchY);
   const idx = getIndexFromClientX(lastTouchX);
   if (idx >= 0) {{
     lastTouchIdx = idx;
@@ -551,6 +619,7 @@ chartDom.addEventListener('touchmove', (e) => {{
   e.preventDefault(); // 防止左右滑動查價時頁面亂捲動或縮放
   lastTouchX = e.touches[0].clientX;
   lastTouchY = e.touches[0].clientY;
+  updateHorizontalCrosshair(lastTouchX, lastTouchY);
   const idx = getIndexFromClientX(lastTouchX);
   if (idx >= 0) {{
     lastTouchIdx = idx;
