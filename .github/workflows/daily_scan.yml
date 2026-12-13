@@ -40,7 +40,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: 執行全市場台股 ETF + 市值前 300 大掃描
+      - name: 執行全市場台股 ETF + 市值前 200 大掃描
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
@@ -56,7 +56,7 @@ jobs:
             MODE="intraday"
           fi
 
-          python -m src.scanner --top-n 300 --mode "$MODE" $NOTIFY_FLAG --dashboard-url "${DASHBOARD_URL}"
+          python -m src.scanner --top-n 200 --mode "$MODE" $NOTIFY_FLAG --dashboard-url "${DASHBOARD_URL}"
 
       - name: 提交最新掃描結果至 Repository
         run: |
