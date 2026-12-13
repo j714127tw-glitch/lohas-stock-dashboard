@@ -520,7 +520,7 @@ st.divider()
 
 # --- 三個主要分頁：指標總覽與圖表 / 策略回測系統 / 每日掃描清單 ---
 tab_overview, tab_backtest, tab_scan = st.tabs(
-    ["📊 指標總覽與圖表", "🧪 策略回測系統（無未來函數）", "📡 每日掃描清單（ETF + 前300大）"]
+    ["📊 指標總覽與圖表", "🧪 策略回測系統（無未來函數）", "📡 每日掃描清單（ETF + 前200大）"]
 )
 
 with tab_overview:
@@ -857,14 +857,14 @@ with tab_backtest:
         st.warning(f"回測執行失敗：{exc}")
 
 with tab_scan:
-    st.markdown("#### 📡 全市場台股 ETF ＋ 市值前 300 大每日掃描總覽")
+    st.markdown("#### 📡 全市場台股 ETF ＋ 市值前 200 大每日掃描總覽")
     s_top1, s_top2 = st.columns([3, 1])
     with s_top1:
         st.caption("資料來源：每日 13:00（盤中預警）與 14:30（收盤校正）由 GitHub Actions 自動更新，亦可於本機手動立即掃描。")
     with s_top2:
         if st.button("🔄 立即掃描全市場", use_container_width=True):
-            with st.spinner("正在批次抓取並計算全市場 ETF 與市值前 300 大（約需 30~60 秒）..."):
-                run_batch_scan(top_n_stocks=300)
+            with st.spinner("正在批次抓取並計算全市場 ETF 與市值前 200 大（約需 30~50 秒）..."):
+                run_batch_scan(top_n_stocks=200)
             st.success("掃描完成！")
             st.rerun()
 
@@ -877,25 +877,42 @@ with tab_scan:
         sm1, sm2, sm3, sm4 = st.columns(4)
         sm1.metric("最後掃描時間", scan_data.get("scan_time", "-").split(" ")[0], delta=scan_data.get("scan_time", "-").split(" ")[-1])
         sm2.metric("有效評估檔數", f"{scan_data.get('evaluated_count', 0)} 檔")
-        sm3.metric("🔥 多週期共振買點", f"{scan_data.get('resonant_count', 0)} 檔")
+        sm3.metric("🏆/🔥 S+A 嚴選共振", f"{sum(1 for x in scan_items if x.get('resonance_tier') in ('S', 'A'))} 檔")
         sm4.metric("⚡ 短天期正斜率位階1", f"{scan_data.get('short_buy_count', 0)} 檔")
 
-        f_col1, f_col2, f_col3 = st.columns([1.2, 1.8, 1.5])
+        f_col1, f_col2, f_col3, f_col4 = st.columns([1.0, 1.3, 1.6, 1.1])
         with f_col1:
             type_filter = st.radio("標的類型", ["全部", "僅 ETF", "僅個股"], horizontal=True)
         with f_col2:
+            cat_options = [
+                "🎯 排除槓桿與債券（保留原物料）",
+                "全部類別",
+                "市值型",
+                "高股息",
+                "主動式",
+                "主題型",
+                "海外市場型",
+                "總經原物料",
+                "債券型",
+                "槓桿/反向",
+                "權值股",
+            ]
+            cat_filter = st.selectbox("特色分類篩選", cat_options, index=0)
+        with f_col3:
             sig_filter = st.selectbox(
                 "訊號條件篩選",
                 [
-                    "🔥 3.5Y 多週期共振買點",
+                    "🎯 嚴選買點（S/A級 + 通道2 + 週K<25）",
+                    "🏆 S 級：全週期正斜率共振",
+                    "🔥 A 級：長多缺角（3.5Y正 + 週K<25）",
                     "⚡ 短天期(0.5Y/1Y)正斜率位階 1",
                     "💎 3.5Y 正斜率且位階 1 或 2",
                     "📋 顯示全部掃描結果",
                 ],
                 index=0,
             )
-        with f_col3:
-            min_r2 = st.slider("3.5Y 最小 R² 解釋力門檻", 0.0, 0.9, 0.5, 0.05)
+        with f_col4:
+            min_r2 = st.slider("3.5Y 最小 R² 門檻", 0.0, 0.9, 0.70, 0.05)
 
         filtered = []
         for it in scan_items:
@@ -903,13 +920,28 @@ with tab_scan:
                 continue
             if type_filter == "僅個股" and it.get("type") != "STOCK":
                 continue
+
+            cat = it.get("category", "ETF" if it.get("type") == "ETF" else "權值股")
+            if cat_filter.startswith("🎯"):
+                if cat in ("槓桿/反向", "債券型"):
+                    continue
+            elif cat_filter != "全部類別" and cat != cat_filter:
+                continue
+
             if it.get("staff_35y_r2", 0) < min_r2:
                 continue
-            if sig_filter.startswith("🔥") and not it.get("is_resonant"):
+
+            tier = it.get("resonance_tier", "")
+            if sig_filter.startswith("🎯"):
+                if not (tier in ("S", "A") and it.get("channel_level") == 2 and it.get("week_k", 100) < 25.0):
+                    continue
+            elif sig_filter.startswith("🏆") and tier != "S":
                 continue
-            if sig_filter.startswith("⚡") and not it.get("is_short_buy"):
+            elif sig_filter.startswith("🔥") and tier != "A":
                 continue
-            if sig_filter.startswith("💎") and not (
+            elif sig_filter.startswith("⚡") and not it.get("is_short_buy"):
+                continue
+            elif sig_filter.startswith("💎") and not (
                 it.get("staff_35y_pos_slope") and it.get("staff_35y_level") in (1, 2)
             ):
                 continue
@@ -917,12 +949,13 @@ with tab_scan:
 
         st.caption(f"符合條件共 **{len(filtered)}** 檔")
         if filtered:
+            tier_display = {"S": "🏆 S級", "A": "🔥 A級", "": "-"}
             df_show = pd.DataFrame(
                 [
                     {
                         "代號": x["code"],
                         "名稱": x["name"],
-                        "類型": x["type"],
+                        "分類": x.get("category", x["type"]),
                         "現價": x["close"],
                         "3.5Y位階": f"位階 {x['staff_35y_level']}",
                         "3.5Y斜率": "🟢 正" if x["staff_35y_pos_slope"] else "🔴 負",
@@ -931,7 +964,7 @@ with tab_scan:
                         "0.5Y斜率": "🟢 正" if x.get("staff_05y_pos_slope") else "🔴 負",
                         "樂活通道": f"位階 {x['channel_level']}" + (" (剛站回)" if x.get("channel_just_reclaimed") else ""),
                         "週K/D": f"{x['week_k']:.1f} / {x['week_d']:.1f}",
-                        "共振": "🔥 是" if x["is_resonant"] else "-",
+                        "共振分級": tier_display.get(x.get("resonance_tier", ""), "-"),
                         "評分": f"{x['resonance_score']}/5",
                     }
                     for x in filtered
