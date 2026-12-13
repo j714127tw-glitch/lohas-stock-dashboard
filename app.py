@@ -12,7 +12,7 @@ import streamlit.components.v1 as components
 
 from src.backtest import run_backtest
 from src.chart_component import build_echarts_html
-from src.data_fetcher import fetch_stock_history
+from src.data_fetcher import fetch_stock_history, search_tw_stocks
 from src.indicators import (
     compute_five_line,
     compute_mtm,
@@ -438,22 +438,40 @@ if "symbol" not in st.session_state:
     st.session_state["symbol"] = "0050"
 if "staff_years" not in st.session_state:
     st.session_state["staff_years"] = 3.5
+if "search_matches" not in st.session_state:
+    st.session_state["search_matches"] = []
 
 # --- 頂部導覽與查詢列 ---
 st.title("📈 台股樂活五線譜・樂活通道・週KD 與回測系統")
-st.caption("全部以還原收盤價計算（含除權息與分割調整）｜支援台股上市櫃個股與 ETF")
+st.caption("全部以還原收盤價計算（含除權息與分割調整）｜支援台股上市櫃個股與 ETF（可輸入代號或中文關鍵字）")
 
-col_in, col_btn, col_quick = st.columns([2, 1, 5])
+col_in, col_btn, col_quick = st.columns([2.2, 0.9, 4.9])
 with col_in:
     input_sym = st.text_input(
-        "輸入股票或 ETF 代號",
+        "輸入股票代號或中文關鍵字",
         value=st.session_state["symbol"],
-        placeholder="例如：0050、0056、2330",
+        placeholder="例如：0050、國巨、騰輝、高股息",
         label_visibility="collapsed",
     )
 with col_btn:
     if st.button("🔍 查詢", use_container_width=True, type="primary"):
-        st.session_state["symbol"] = input_sym.strip().upper()
+        raw_q = input_sym.strip()
+        if raw_q:
+            # 若看起來像標準台股/ETF代號（純英數或含 .TW/.TWO），直接查該代號
+            clean_q = raw_q.upper()
+            if clean_q.isascii() and (clean_q.replace(".", "").isalnum()):
+                st.session_state["symbol"] = clean_q
+                st.session_state["search_matches"] = []
+            else:
+                matches = search_tw_stocks(raw_q, max_results=20)
+                if len(matches) == 1:
+                    st.session_state["symbol"] = matches[0][0]
+                    st.session_state["search_matches"] = []
+                elif len(matches) > 1:
+                    st.session_state["search_matches"] = matches
+                else:
+                    st.session_state["search_matches"] = []
+                    st.warning(f"找不到包含「{raw_q}」的台股或 ETF，請嘗試其他關鍵字或直接輸入代號。")
 
 with col_quick:
     quick_list = ["0050", "0056", "00878", "2330", "2317", "6669"]
@@ -461,6 +479,23 @@ with col_quick:
     for idx, q_sym in enumerate(quick_list):
         if q_cols[idx].button(q_sym, use_container_width=True):
             st.session_state["symbol"] = q_sym
+            st.session_state["search_matches"] = []
+            st.rerun()
+
+# 若關鍵字符合多筆標的，顯示候選切換列
+if st.session_state["search_matches"]:
+    m_col1, m_col2 = st.columns([3, 1])
+    with m_col1:
+        selected_match = st.selectbox(
+            f"找到 {len(st.session_state['search_matches'])} 筆相符標的，請選擇：",
+            options=[f"{code} {name}" for code, name in st.session_state["search_matches"]],
+        )
+    with m_col2:
+        st.write("")
+        st.write("")
+        if st.button("載入此標的", use_container_width=True):
+            st.session_state["symbol"] = selected_match.split(" ")[0]
+            st.session_state["search_matches"] = []
             st.rerun()
 
 active_symbol = st.session_state["symbol"]
