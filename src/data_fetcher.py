@@ -80,6 +80,39 @@ def get_tw_stock_name_map() -> Dict[str, str]:
     return name_map
 
 
+def search_tw_stocks(query: str, max_results: int = 20) -> list[Tuple[str, str]]:
+    """
+    依代號或中文名稱（支援部分關鍵字模糊比對）搜尋台股與 ETF。
+    完全使用記憶體快取字典比對，不消耗外部 API 額度。
+    """
+    q = query.strip().upper()
+    if not q:
+        return []
+
+    name_map = get_tw_stock_name_map()
+    exact_code: list[Tuple[str, str]] = []
+    exact_name: list[Tuple[str, str]] = []
+    prefix_match: list[Tuple[str, str]] = []
+    partial_match: list[Tuple[str, str]] = []
+
+    for code, name in name_map.items():
+        c_up = code.upper()
+        n_up = name.upper()
+        if c_up == q:
+            exact_code.append((code, name))
+        elif n_up == q:
+            exact_name.append((code, name))
+        elif c_up.startswith(q) or n_up.startswith(q):
+            prefix_match.append((code, name))
+        elif q in c_up or q in n_up:
+            partial_match.append((code, name))
+
+    prefix_match.sort(key=lambda x: (len(x[0]), x[0]))
+    partial_match.sort(key=lambda x: (len(x[1]), x[0]))
+    combined = exact_code + exact_name + prefix_match + partial_match
+    return combined[:max_results]
+
+
 def resolve_symbol_candidates(raw_symbol: str) -> list[str]:
     """將使用者輸入的代號轉換為 yfinance 候選代碼清單。"""
     s = raw_symbol.strip().upper()
