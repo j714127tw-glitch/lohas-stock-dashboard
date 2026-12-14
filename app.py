@@ -14,6 +14,7 @@ from src.backtest import run_backtest
 from src.chart_component import build_echarts_html
 from src.data_fetcher import fetch_stock_history, search_tw_stocks
 from src.indicators import (
+    compute_best_signal_streak,
     compute_five_line,
     compute_mtm,
     compute_obv,
@@ -38,6 +39,7 @@ st.markdown(
         border-radius: 10px;
         padding: 14px 16px;
         margin-bottom: 8px;
+        min-height: 178px;
     }
     .card-cool {
         background-color: #f0fdf4;
@@ -529,23 +531,40 @@ with h_col1:
         unsafe_allow_html=True,
     )
 with h_col2:
+    best_ok, best_streak, best_missing = compute_best_signal_streak(df_daily)
+    if best_ok:
+        st.markdown(
+            f"<div style='text-align:right;padding-top:6px;'>"
+            f"<span class='badge-ok' style='font-size:0.95rem;padding:6px 14px;'>★ 最佳訊號成立（3.5 年）｜已連續 {best_streak} 個交易日</span>"
+            f"</div>",
+            unsafe_allow_html=True,
+        )
+    else:
+        miss_txt = "、".join(best_missing[:3])
+        st.markdown(
+            f"<div style='text-align:right;padding-top:6px;'>"
+            f"<span class='badge-off'>⚪ A級最佳訊號未成立（{miss_txt}）</span>"
+            f"</div>",
+            unsafe_allow_html=True,
+        )
+
     if resonance.is_resonant:
         st.markdown(
-            f"<div style='text-align:right;padding-top:10px;'>"
+            f"<div style='text-align:right;padding-top:6px;'>"
             f"<span class='badge-ok'>🔥 符合多週期共振買點（評分 {resonance.resonance_score}/5）</span>"
             f"</div>",
             unsafe_allow_html=True,
         )
     elif resonance.in_buy_zone:
         st.markdown(
-            f"<div style='text-align:right;padding-top:10px;'>"
+            f"<div style='text-align:right;padding-top:6px;'>"
             f"<span class='badge-warn'>👀 處於低位階，等待斜率或動能共振（評分 {resonance.resonance_score}/5）</span>"
             f"</div>",
             unsafe_allow_html=True,
         )
     else:
         st.markdown(
-            f"<div style='text-align:right;padding-top:10px;'>"
+            f"<div style='text-align:right;padding-top:6px;'>"
             f"<span class='badge-off'>⚪ 目前非低位階共振區（評分 {resonance.resonance_score}/5）</span>"
             f"</div>",
             unsafe_allow_html=True,
@@ -610,12 +629,32 @@ with tab_overview:
             ch_cls = "metric-card card-good"
             ch_badge = "✅ GOOD（通道內）"
         reclaim_txt = "｜🔥 剛站回通道內" if ch.just_reclaimed_lb else ""
+        wk_date_str = ch.latest_week_date.strftime("%m/%d")
+        if ch.last_below_lb_weeks_ago is None:
+            below_txt = f"近 {ch.total_weeks} 週未曾跌破"
+        elif ch.last_below_lb_weeks_ago == 0:
+            below_txt = f"本週跌破（{ch.last_below_lb_date:%Y/%m/%d}）"
+        else:
+            below_txt = f"{ch.last_below_lb_weeks_ago} 週前（{ch.last_below_lb_date:%Y/%m/%d} 那週）"
+
+        if ch.last_above_ub_weeks_ago is None:
+            above_txt = f"近 {ch.total_weeks} 週未曾突破"
+        elif ch.last_above_ub_weeks_ago == 0:
+            above_txt = f"本週突破（{ch.last_above_ub_date:%Y/%m/%d}）"
+        else:
+            above_txt = f"{ch.last_above_ub_weeks_ago} 週前（{ch.last_above_ub_date:%Y/%m/%d} 那週）"
+
         st.markdown(
             f"""
             <div class="{ch_cls}">
                 <div class="metric-title">樂活通道（4位階）｜{ch_badge}</div>
                 <div class="metric-value">{ch.level_label}</div>
                 <div class="metric-sub">距上緣 {ch.dist_ub_pct:+.1f}%｜距下緣 {ch.dist_lb_pct:+.1f}%{reclaim_txt}</div>
+                <div class="metric-sub" style="margin-top:6px;line-height:1.45;">
+                    週收盤位階：上週 {ch.prev_level} → 本週 {ch.level}（至 {wk_date_str}）<br/>
+                    上次跌破下緣：{below_txt}<br/>
+                    上次突破上緣：{above_txt}
+                </div>
             </div>
             """,
             unsafe_allow_html=True,
