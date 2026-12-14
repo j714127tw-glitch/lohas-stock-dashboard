@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
@@ -198,6 +198,13 @@ class ChannelResult:
     dist_ub_pct: float  # 收盤距離上緣 (%)
     dist_lb_pct: float  # 收盤距離下緣 (%)
     level: int  # 1 ~ 4
+    prev_level: int  # 上週位階
+    latest_week_date: pd.Timestamp
+    last_below_lb_weeks_ago: Optional[int]  # 上次跌破下緣（位階 1）是幾週前
+    last_below_lb_date: Optional[pd.Timestamp]
+    last_above_ub_weeks_ago: Optional[int]  # 上次突破上緣（位階 4）是幾週前
+    last_above_ub_date: Optional[pd.Timestamp]
+    total_weeks: int
     level_label: str
     just_reclaimed_lb: bool  # 是否剛從下緣外站回通道內
 
@@ -251,6 +258,27 @@ def compute_lohas_channel(df_daily: pd.DataFrame, ma_weeks: int = 20) -> Channel
     dist_ub_pct = ((latest["Close"] - latest["UB"]) / latest["UB"] * 100.0)
     dist_lb_pct = ((latest["Close"] - latest["LB"]) / latest["LB"] * 100.0)
 
+    # 計算上次週收盤跌破下緣（Level == 1）與突破上緣（Level == 4）距今幾週
+    total_weeks = len(out)
+    last_below_weeks: Optional[int] = None
+    last_below_dt: Optional[pd.Timestamp] = None
+    last_above_weeks: Optional[int] = None
+    last_above_dt: Optional[pd.Timestamp] = None
+
+    lvl_series = out["Level"].to_numpy()
+    idx_series = out.index
+    for offset in range(total_weeks):
+        pos = total_weeks - 1 - offset
+        lv = int(lvl_series[pos])
+        if last_below_weeks is None and lv == 1:
+            last_below_weeks = offset
+            last_below_dt = idx_series[pos]
+        if last_above_weeks is None and lv == 4:
+            last_above_weeks = offset
+            last_above_dt = idx_series[pos]
+        if last_below_weeks is not None and last_above_weeks is not None:
+            break
+
     return ChannelResult(
         df=out,
         latest_close=float(latest["Close"]),
@@ -260,6 +288,13 @@ def compute_lohas_channel(df_daily: pd.DataFrame, ma_weeks: int = 20) -> Channel
         dist_ub_pct=float(dist_ub_pct),
         dist_lb_pct=float(dist_lb_pct),
         level=curr_level,
+        prev_level=prev_level,
+        latest_week_date=out.index[-1],
+        last_below_lb_weeks_ago=last_below_weeks,
+        last_below_lb_date=last_below_dt,
+        last_above_ub_weeks_ago=last_above_weeks,
+        last_above_ub_date=last_above_dt,
+        total_weeks=total_weeks,
         level_label=CHANNEL_LEVEL_LABELS[curr_level],
         just_reclaimed_lb=bool(prev_level == 1 and curr_level >= 2),
     )
@@ -521,3 +556,68 @@ def evaluate_resonance(df_daily: pd.DataFrame) -> ResonanceSummary:
         resonance_score=score,
         reasons=reasons,
     )
+
+
+def compute_best_signal_streak(
+    df_daily: pd.DataFrame,
+    max_lookback_days: int = 60,
+) -> Tuple[bool, int, List[str]]:
+    """
+    計算「A 級嚴選最佳訊號（3.5年）」是否成立，以及截至最新交易日已連續成立幾天。
+
+    A 級嚴選條件：
+      1. 3.5 年五線譜呈正斜率
+      2. 3.5 年五線譜解釋力 R² >= 0.70
+      3. 3.5 年五線譜位階在 1 或 2
+      4. 樂活通道位階為 2（通道內・均線之下）
+      5. 週 K < 25
+    """
+    if df_daily.empty or len(df_daily) < 150:
+        return False, 0, ["歷史資料不足"]
+
+    ch_res = compute_lohas_channel(df_daily)
+    kd_res = compute_weekly_kd(df_daily)
+
+    ch_daily = ch_res.df["Level"].reindex(df_daily.index).ffill()
+    kd_daily = kd_res.df["K"].reindex(df_daily.index).ffill()
+
+    n = len(df_daily)
+
+    def _check_day(idx: int) -> Tuple[bool, List[str]]:
+        sub_df = df_daily.iloc[: idx + 1]
+        try:
+            s35 = compute_five_line(sub_df, years=3.5)
+        except ValueError:
+            return False, ["3.5年資料不足"]
+
+        ch_lv = int(ch_daily.iloc[idx]) if not pd.isna(ch_daily.iloc[idx]) else 0
+        wk_k = float(kd_daily.iloc[idx]) if not pd.isna(kd_daily.iloc[idx]) else 50.0
+
+        missing: List[str] = []
+        if not s35.is_positive_slope:
+            missing.append("3.5Y 非正斜率")
+        if s35.r_squared < 0.70:
+            missing.append(f"R² ({s35.r_squared:.2f}) < 0.70")
+        if s35.level not in (1, 2):
+            missing.append(f"五線譜位階 {s35.level} (需 1~2)")
+        if ch_lv != 2:
+            missing.append(f"通道位階 {ch_lv} (需 2)")
+        if wk_k >= 25.0:
+            missing.append(f"週K {wk_k:.1f} ≥ 25")
+
+        return len(missing) == 0, missing
+
+    is_today_ok, today_missing = _check_day(n - 1)
+    if not is_today_ok:
+        return False, 0, today_missing
+
+    streak = 1
+    limit = max(0, n - max_lookback_days)
+    for idx in range(n - 2, limit - 1, -1):
+        ok, _ = _check_day(idx)
+        if ok:
+            streak += 1
+        else:
+            break
+
+    return True, streak, []
