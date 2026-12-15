@@ -506,17 +506,53 @@ active_symbol = st.session_state["symbol"]
 try:
     with st.spinner(f"正在載入 {active_symbol} 歷史還原股價與計算指標..."):
         df_daily, resolved_ticker, display_name = fetch_stock_history(active_symbol, period="10y")
-        resonance = evaluate_resonance(df_daily)
 except Exception as exc:
     st.error(f"無法載入「{active_symbol}」資料：{exc}")
     st.stop()
 
+# --- 歷史觀察基準日（時光機：不消耗額外 API / Token） ---
+latest_dt = df_daily.index[-1]
+min_obs_idx = min(250, max(0, len(df_daily) - 1))
+min_obs_dt = df_daily.index[min_obs_idx]
+
+tm_col1, tm_col2, tm_col3 = st.columns([2.2, 1.0, 4.8])
+with tm_col1:
+    obs_date = st.date_input(
+        "🕰️ 觀察基準日（時光機）",
+        value=latest_dt.date(),
+        min_value=min_obs_dt.date(),
+        max_value=latest_dt.date(),
+        key=f"obs_date_{resolved_ticker}",
+        help="預設為最新交易日；選擇過去任一天即可真實還原「當天當下」的五線譜斜率、位階與訊號（完全排除未來資料，不消耗額外查詢次數）。",
+    )
+with tm_col2:
+    st.write("")
+    st.write("")
+    if obs_date < latest_dt.date():
+        if st.button("⏮️ 回到今日", use_container_width=True):
+            st.session_state[f"obs_date_{resolved_ticker}"] = latest_dt.date()
+            st.rerun()
+with tm_col3:
+    if obs_date < latest_dt.date():
+        st.write("")
+        st.warning(f"🕰️ 時光機模式：目前模擬回到 **{obs_date:%Y/%m/%d}** 當下的真實數據（已隱藏該日之後的未來資料，0 額外查詢消耗）")
+
+df_view = df_daily.loc[: pd.Timestamp(obs_date)].copy()
+if len(df_view) < 30:
+    df_view = df_daily.copy()
+
+try:
+    resonance = evaluate_resonance(df_view)
+except Exception as exc:
+    st.error(f"計算指標失敗（可能該基準日之前歷史資料不足）：{exc}")
+    st.stop()
+
 # --- 標的大標題與最新價格 ---
-latest_price = float(df_daily["Close"].iloc[-1])
-prev_price = float(df_daily["Close"].iloc[-2]) if len(df_daily) >= 2 else latest_price
+latest_price = float(df_view["Close"].iloc[-1])
+prev_price = float(df_view["Close"].iloc[-2]) if len(df_view) >= 2 else latest_price
 chg = latest_price - prev_price
 chg_pct = (chg / prev_price * 100.0) if prev_price > 0 else 0.0
-latest_date_str = df_daily.index[-1].strftime("%Y/%m/%d")
+latest_date_str = df_view.index[-1].strftime("%Y/%m/%d")
 base_code = resolved_ticker.split(".")[0]
 
 h_col1, h_col2 = st.columns([3, 2])
@@ -531,7 +567,7 @@ with h_col1:
         unsafe_allow_html=True,
     )
 with h_col2:
-    best_ok, best_streak, best_missing = compute_best_signal_streak(df_daily)
+    best_ok, best_streak, best_missing = compute_best_signal_streak(df_view)
     if best_ok:
         st.markdown(
             f"<div style='text-align:right;padding-top:6px;'>"
@@ -589,7 +625,7 @@ with tab_overview:
     )
 
     try:
-        current_staff = compute_five_line(df_daily, years=selected_years)
+        current_staff = compute_five_line(df_view, years=selected_years)
     except ValueError as e:
         st.warning(str(e))
         current_staff = resonance.staff_35y
@@ -721,11 +757,11 @@ with tab_overview:
         st.markdown(" **檢核說明：** " + " ｜ ".join(resonance.reasons))
 
     # 5 圖同步聯動圖表（ECharts：五線譜 + 通道 + 週KD + OBV + MTM）
-    obv_res = compute_obv(df_daily)
-    mtm_res = compute_mtm(df_daily)
+    obv_res = compute_obv(df_view)
+    mtm_res = compute_mtm(df_view)
     echarts_html = build_echarts_html(
         current_staff,
-        df_daily,
+        df_view,
         resonance.channel.df,
         resonance.weekly_kd.df,
         obv_res.df,
