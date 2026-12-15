@@ -1,8 +1,8 @@
 {
   "stats": {
-    "etf_count": 375,
+    "etf_count": 376,
     "stock_count": 200,
-    "total_count": 575
+    "total_count": 576
   },
   "items": [
     {
@@ -2955,6 +2955,14 @@
       "name": "主動安聯台灣",
       "type": "ETF",
       "category": "主動式",
+      "market_cap": 0.0
+    },
+    {
+      "code": "00993B",
+      "ticker": "00993B.TWO",
+      "name": "匯理A級公司債",
+      "type": "ETF",
+      "category": "債券型",
       "market_cap": 0.0
     },
     {
