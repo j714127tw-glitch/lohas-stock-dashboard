@@ -514,6 +514,12 @@ except Exception as exc:
 latest_dt = df_daily.index[-1]
 min_obs_idx = min(250, max(0, len(df_daily) - 1))
 min_obs_dt = df_daily.index[min_obs_idx]
+obs_key = f"obs_date_{resolved_ticker}"
+
+
+def _reset_obs_date(k: str, target_date) -> None:
+    st.session_state[k] = target_date
+
 
 tm_col1, tm_col2, tm_col3 = st.columns([2.2, 1.0, 4.8])
 with tm_col1:
@@ -522,16 +528,19 @@ with tm_col1:
         value=latest_dt.date(),
         min_value=min_obs_dt.date(),
         max_value=latest_dt.date(),
-        key=f"obs_date_{resolved_ticker}",
+        key=obs_key,
         help="預設為最新交易日；選擇過去任一天即可真實還原「當天當下」的五線譜斜率、位階與訊號（完全排除未來資料，不消耗額外查詢次數）。",
     )
 with tm_col2:
     st.write("")
     st.write("")
     if obs_date < latest_dt.date():
-        if st.button("⏮️ 回到今日", use_container_width=True):
-            st.session_state[f"obs_date_{resolved_ticker}"] = latest_dt.date()
-            st.rerun()
+        st.button(
+            "⏮️ 回到今日",
+            use_container_width=True,
+            on_click=_reset_obs_date,
+            args=(obs_key, latest_dt.date()),
+        )
 with tm_col3:
     if obs_date < latest_dt.date():
         st.write("")
