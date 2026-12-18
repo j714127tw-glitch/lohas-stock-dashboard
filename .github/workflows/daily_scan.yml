@@ -3,6 +3,7 @@ name: 台股樂活五線譜每日掃描與通知
 on:
   schedule:
     # 台灣時間 (UTC+8) 週一至週五 13:00 盤中預警推播
+    - cron: "0 5 * * 1-5"
     # 台灣時間 (UTC+8) 週一至週五 14:30 收盤校正更新（僅更新資料庫，不重複推播）
     - cron: "30 6 * * 1-5"
   workflow_dispatch:
@@ -44,6 +45,7 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           DASHBOARD_URL: ${{ secrets.DASHBOARD_URL }}
+          FINMIND_TOKEN: ${{ secrets.FINMIND_TOKEN }}
         run: |
           NOTIFY_FLAG=""
           MODE="close"
