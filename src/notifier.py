@@ -18,10 +18,26 @@ def _format_item_line(r: dict) -> str:
     ch_tag = "站回下緣" if r.get("channel_just_reclaimed") else f"通{r['channel_level']}"
     cat = r.get("category", "")
     tag_type = f"ETF・{cat}" if r["type"] == "ETF" and cat else ("ETF" if r["type"] == "ETF" else "權值股")
-    return (
+    base_line = (
         f"• <b>{r['code']} {r['name']}</b> [{tag_type}] 現價 <code>{r['close']:.2f}</code>\n"
         f"  3.5Y位階<b>{r['staff_35y_level']}</b>(R² {r['staff_35y_r2']:.2f})｜{ch_tag}｜{kd_str}"
     )
+    if r.get("type") == "STOCK" and r.get("health_grade"):
+        track = r.get("health_track", "standard")
+        if track == "financial":
+            base_line += "\n  🏦 體質：金融軌道（建議看PB河流與配息）"
+        elif track in ("construction", "holding"):
+            base_line += "\n  🏗️ 體質：特殊軌道（建議看PB河流）"
+        else:
+            grade = r.get("health_grade", "-")
+            score = r.get("health_score", 0.0)
+            crit = int(r.get("health_critical_flags", 0) or 0)
+            emily = int(r.get("health_emily_passed", 0) or 0)
+            if crit > 0:
+                base_line += f"\n  🚨 體質 <b>{grade}({score:.0f}分)</b>｜<b>{crit}項重大紅旗</b>｜艾{emily}/10"
+            else:
+                base_line += f"\n  🏥 體質 <b>{grade}({score:.0f}分)</b>｜✅0紅旗｜艾{emily}/10"
+    return base_line
 
 
 def build_telegram_messages(
@@ -36,7 +52,7 @@ def build_telegram_messages(
         f"📈 <b>台股樂活五線譜嚴選日報（{mode_label}）</b>\n"
         f"🕒 時間：{payload['scan_time']}\n"
         f"🔎 掃描：{payload['evaluated_count']} 檔（全市場 ETF + 市值前 200 大）\n"
-        f"🎯 嚴選條件：R²≥0.70｜通道位階2｜週K&lt;25｜排除槓桿/債券\n"
+        f"🎯 嚴選條件：R²≥0.70｜通道位階2｜週K&lt;25｜排除槓桿/債券｜個股附體質排雷\n"
         f"━━━━━━━━━━━━━━━━━━\n"
     )
 

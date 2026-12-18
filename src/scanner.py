@@ -12,6 +12,7 @@ from typing import Dict, List, Optional
 import pandas as pd
 import yfinance as yf
 
+from src.health.service import quick_health_summary
 from src.indicators import evaluate_resonance
 from src.notifier import send_scan_report_telegram
 from src.universe import fetch_tw_universe
@@ -50,11 +51,50 @@ def _extract_ticker_df(batch_df: pd.DataFrame, ticker: str, is_single: bool) -> 
     return sub
 
 
+def _is_strict_stock_candidate(r: dict) -> bool:
+    """判斷是否為符合嚴選條件且須執行體質排雷之個股。"""
+    if r.get("type") != "STOCK":
+        return False
+    if r.get("staff_35y_r2", 0) < 0.70:
+        return False
+    if r.get("channel_level") != 2:
+        return False
+    if r.get("week_k", 100) >= 25.0:
+        return False
+    return bool(r.get("resonance_tier") in ("S", "A") or r.get("is_short_buy"))
+
+
+def enrich_candidates_with_health(
+    results: List[dict],
+    max_health_enrich: int = 20,
+) -> int:
+    """僅針對嚴選候選個股補跑基本面體質排雷，避免打爆 FinMind API 限流。"""
+    candidates = [r for r in results if _is_strict_stock_candidate(r)]
+    if len(candidates) < max_health_enrich:
+        seen = {r["code"] for r in candidates}
+        for r in results:
+            if len(candidates) >= max_health_enrich:
+                break
+            if r.get("type") == "STOCK" and r["code"] not in seen and r.get("resonance_tier") in ("S", "A"):
+                candidates.append(r)
+                seen.add(r["code"])
+
+    enriched = 0
+    for r in candidates[:max_health_enrich]:
+        summary = quick_health_summary(r["code"])
+        if summary:
+            r.update(summary)
+            enriched += 1
+    return enriched
+
+
 def run_batch_scan(
     top_n_stocks: int = 200,
     limit: Optional[int] = None,
     chunk_size: int = 50,
     min_trading_days: int = 250,
+    enrich_health: bool = True,
+    max_health_enrich: int = 20,
 ) -> dict:
     """
     批次下載全市場 ETF 與市值前 300 大個股，計算五線譜、通道、週KD與共振狀態，
@@ -155,6 +195,11 @@ def run_batch_scan(
         reverse=True,
     )
 
+    # 方式 B：僅對少數嚴選共振候選個股進行體質排雷補註
+    health_enriched_count = 0
+    if enrich_health and max_health_enrich > 0:
+        health_enriched_count = enrich_candidates_with_health(results, max_health_enrich=max_health_enrich)
+
     now_tw = datetime.now(TW_TZ)
     payload = {
         "scan_time": now_tw.strftime("%Y-%m-%d %H:%M:%S"),
@@ -165,6 +210,7 @@ def run_batch_scan(
         "resonant_count": sum(1 for r in results if r["is_resonant"]),
         "low_zone_count": sum(1 for r in results if r["staff_35y_pos_slope"] and r["staff_35y_level"] in (1, 2)),
         "short_buy_count": sum(1 for r in results if r["is_short_buy"]),
+        "health_enriched_count": health_enriched_count,
         "items": results,
     }
 
@@ -183,14 +229,20 @@ def main() -> None:
     parser.add_argument("--notify", action="store_true", help="掃描完成後發送 Telegram 通知")
     parser.add_argument("--mode", type=str, default="intraday", choices=["intraday", "close"], help="掃描時段標籤")
     parser.add_argument("--dashboard-url", type=str, default="", help="附加於通知底部的儀表板網址")
+    parser.add_argument("--no-health", action="store_true", help="停用嚴選個股體質排雷補註")
     args = parser.parse_args()
 
-    payload = run_batch_scan(top_n_stocks=args.top_n, limit=args.limit)
+    payload = run_batch_scan(
+        top_n_stocks=args.top_n,
+        limit=args.limit,
+        enrich_health=not args.no_health,
+    )
     print(
         f"掃描完成：{payload['scan_time']} | "
         f"有效評估 {payload['evaluated_count']} 檔 | "
         f"共振 {payload['resonant_count']} 檔 | "
-        f"短天期波段買點 {payload['short_buy_count']} 檔"
+        f"短天期波段買點 {payload['short_buy_count']} 檔 | "
+        f"個股體質排雷 {payload.get('health_enriched_count', 0)} 檔"
     )
 
     if args.notify:
