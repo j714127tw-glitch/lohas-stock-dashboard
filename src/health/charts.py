@@ -1,0 +1,303 @@
+from __future__ import annotations
+
+from typing import Any
+
+import plotly.graph_objects as go
+from plotly.subplots import make_subplots
+
+
+def radar_dimensions_chart(dimensions: list[dict[str, Any]]) -> go.Figure:
+    labels = [d["name"] for d in dimensions]
+    scores = [d["score"] for d in dimensions]
+    if labels:
+        labels = labels + [labels[0]]
+        scores = scores + [scores[0]]
+    fig = go.Figure(
+        data=[
+            go.Scatterpolar(
+                r=scores,
+                theta=labels,
+                fill="toself",
+                name="體質分數",
+                line=dict(color="#1f77b4", width=2.5),
+                fillcolor="rgba(31, 119, 180, 0.25)",
+            )
+        ]
+    )
+    fig.update_layout(
+        polar=dict(radialaxis=dict(visible=True, range=[0, 100])),
+        showlegend=False,
+        height=360,
+        margin=dict(l=40, r=40, t=35, b=25),
+        title="五大體質維度雷達圖",
+    )
+    return fig
+
+
+def dupont_chart(dupont_rows: list[dict[str, Any]]) -> go.Figure:
+    periods = [r["period"] for r in dupont_rows]
+    fig = make_subplots(specs=[[{"secondary_y": True}]])
+    fig.add_trace(
+        go.Bar(x=periods, y=[r.get("roe_pct") for r in dupont_rows], name="ROE (%)", marker_color="#2b6cb0"),
+        secondary_y=False,
+    )
+    fig.add_trace(
+        go.Scatter(
+            x=periods,
+            y=[r.get("operating_margin_pct") for r in dupont_rows],
+            name="本業利潤率 (%)",
+            mode="lines+markers",
+            line=dict(color="#dd6b20", width=2.5),
+        ),
+        secondary_y=False,
+    )
+    fig.add_trace(
+        go.Scatter(
+            x=periods,
+            y=[r.get("asset_turnover") for r in dupont_rows],
+            name="資產周轉率 (倍)",
+            mode="lines+markers",
+            line=dict(color="#2f855a", width=2, dash="dot"),
+        ),
+        secondary_y=True,
+    )
+    fig.add_trace(
+        go.Scatter(
+            x=periods,
+            y=[r.get("equity_multiplier") for r in dupont_rows],
+            name="財務槓桿 (倍)",
+            mode="lines+markers",
+            line=dict(color="#805ad5", width=2),
+        ),
+        secondary_y=True,
+    )
+    fig.update_layout(
+        title="5 階層杜邦核心因子長期趨勢",
+        height=380,
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
+        margin=dict(l=30, r=30, t=60, b=30),
+    )
+    fig.update_yaxes(title_text="百分比 (%)", secondary_y=False)
+    fig.update_yaxes(title_text="倍數 (x)", secondary_y=True)
+    return fig
+
+
+def quadrant_chart(points: list[dict[str, Any]], title: str = "商業模式四象限定位") -> go.Figure:
+    fig = go.Figure()
+    for pt in points:
+        x = pt.get("asset_turnover")
+        y = pt.get("op_margin_pct")
+        if x is None or y is None:
+            continue
+        fig.add_trace(
+            go.Scatter(
+                x=[x],
+                y=[y],
+                mode="markers+text",
+                text=[pt.get("label", "")],
+                textposition="top center",
+                marker=dict(size=14, color=pt.get("color", "#2b6cb0")),
+                name=pt.get("label", ""),
+            )
+        )
+    fig.add_hline(y=10.0, line_dash="dash", line_color="gray", annotation_text="本業利潤率 10%")
+    fig.add_hline(y=5.0, line_dash="dot", line_color="red", annotation_text="5% 警戒線")
+    fig.add_vline(x=0.8, line_dash="dash", line_color="gray", annotation_text="周轉率 0.8x")
+    fig.add_annotation(x=1.4, y=22, text="厚利多銷", showarrow=False, font=dict(color="green"))
+    fig.add_annotation(x=1.4, y=2.5, text="薄利多銷", showarrow=False, font=dict(color="orange"))
+    fig.add_annotation(x=0.35, y=22, text="厚利少銷", showarrow=False, font=dict(color="blue"))
+    fig.add_annotation(x=0.35, y=2.5, text="薄利低銷(避開)", showarrow=False, font=dict(color="red"))
+    fig.update_layout(
+        title=title,
+        xaxis_title="資產使用效率（總資產周轉率 倍）",
+        yaxis_title="本業利潤率 (%)",
+        height=380,
+        showlegend=False,
+        margin=dict(l=40, r=30, t=50, b=40),
+    )
+    return fig
+
+
+def profitability_margins_chart(rows: list[dict[str, Any]], title: str) -> go.Figure:
+    periods = [r["period"] for r in rows]
+    fig = go.Figure()
+    for field, name, color in [
+        ("gross_margin_pct", "毛利率 (%)", "#2b6cb0"),
+        ("operating_margin_pct", "營業利益率 (%)", "#dd6b20"),
+        ("pretax_margin_pct", "稅前淨利率 (%)", "#38a169"),
+        ("parent_net_margin_pct", "母公司稅後淨利率 (%)", "#805ad5"),
+    ]:
+        fig.add_trace(
+            go.Scatter(
+                x=periods,
+                y=[r.get(field) for r in rows],
+                mode="lines+markers",
+                name=name,
+                line=dict(color=color, width=2.2),
+            )
+        )
+    fig.update_layout(
+        title=title,
+        yaxis_title="比率 (%)",
+        height=360,
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
+        margin=dict(l=30, r=30, t=55, b=30),
+    )
+    return fig
+
+
+def cashflow_chart(rows: list[dict[str, Any]]) -> go.Figure:
+    periods = [r["period"] for r in rows]
+    fig = make_subplots(specs=[[{"secondary_y": True}]])
+    fig.add_trace(go.Bar(x=periods, y=[r.get("ocf_billion") for r in rows], name="營業現金流 (億)", marker_color="#3182ce"), secondary_y=False)
+    fig.add_trace(go.Bar(x=periods, y=[r.get("icf_billion") for r in rows], name="投資現金流 (億)", marker_color="#ed8936"), secondary_y=False)
+    fig.add_trace(go.Bar(x=periods, y=[r.get("free_cash_flow_billion") for r in rows], name="自由現金流 (億)", marker_color="#38a169"), secondary_y=False)
+    fig.add_trace(
+        go.Scatter(
+            x=periods,
+            y=[r.get("ocf_to_ni_pct") for r in rows],
+            name="盈餘含金量 OCF/淨利 (%)",
+            mode="lines+markers",
+            line=dict(color="#805ad5", width=2.5),
+        ),
+        secondary_y=True,
+    )
+    fig.add_hline(y=0, line_color="gray", line_width=1)
+    fig.update_layout(
+        title="三大現金流與盈餘含金量趨勢",
+        barmode="group",
+        height=390,
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
+        margin=dict(l=30, r=30, t=60, b=30),
+    )
+    fig.update_yaxes(title_text="新台幣 (億元)", secondary_y=False)
+    fig.update_yaxes(title_text="OCF / 淨利 (%)", secondary_y=True)
+    return fig
+
+
+def ccc_chart(rows: list[dict[str, Any]]) -> go.Figure:
+    periods = [r["period"] for r in rows]
+    fig = go.Figure()
+    fig.add_trace(go.Scatter(x=periods, y=[r.get("dso_days") for r in rows], name="平均收現天數 (DSO)", mode="lines+markers"))
+    fig.add_trace(go.Scatter(x=periods, y=[r.get("dio_days") for r in rows], name="平均銷貨天數 (DIO)", mode="lines+markers"))
+    fig.add_trace(go.Scatter(x=periods, y=[r.get("dpo_days") for r in rows], name="平均付款天數 (DPO)", mode="lines+markers"))
+    fig.add_trace(
+        go.Bar(
+            x=periods,
+            y=[r.get("ccc_days") for r in rows],
+            name="CCC 現金轉換循環 (天)",
+            marker_color="rgba(56, 161, 105, 0.45)",
+        )
+    )
+    fig.add_hline(y=0, line_color="gray", line_dash="dot")
+    fig.update_layout(
+        title="CCC 現金轉換循環與三大週轉天數",
+        yaxis_title="天數",
+        height=370,
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
+        margin=dict(l=30, r=30, t=55, b=30),
+    )
+    return fig
+
+
+def z_score_chart(rows: list[dict[str, Any]]) -> go.Figure:
+    periods = [r["period"] for r in rows]
+    fig = go.Figure()
+    fig.add_trace(go.Scatter(x=periods, y=[r.get("z_score") for r in rows], name="Z 值（製造業）", mode="lines+markers", line=dict(color="#2b6cb0", width=2.5)))
+    fig.add_trace(go.Scatter(x=periods, y=[r.get("z_double_prime") for r in rows], name="Z'' 值（全產業/剔除週轉率）", mode="lines+markers", line=dict(color="#dd6b20", width=2.5)))
+    fig.add_hline(y=1.81, line_dash="dash", line_color="#2b6cb0", annotation_text="Z 危險線 1.81")
+    fig.add_hline(y=1.1, line_dash="dash", line_color="#dd6b20", annotation_text="Z'' 危險線 1.10")
+    fig.update_layout(
+        title="Altman 雙破產模型（Z 值 與 Z'' 值）長期走勢",
+        yaxis_title="分數",
+        height=350,
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
+        margin=dict(l=30, r=30, t=55, b=30),
+    )
+    return fig
+
+
+def monthly_revenue_chart(rows: list[dict[str, Any]]) -> go.Figure:
+    tail = rows[-36:]
+    dates = [r["date"] for r in tail]
+    fig = make_subplots(rows=2, cols=1, shared_xaxes=True, vertical_spacing=0.1, row_heights=[0.6, 0.4])
+    fig.add_trace(go.Bar(x=dates, y=[r["revenue_billion"] for r in tail], name="單月營收 (億)", marker_color="rgba(49,130,206,0.35)"), row=1, col=1)
+    fig.add_trace(go.Scatter(x=dates, y=[r["ma3_billion"] for r in tail], name="3個月均線", line=dict(color="#e53e3e", width=2.2)), row=1, col=1)
+    fig.add_trace(go.Scatter(x=dates, y=[r["ma12_billion"] for r in tail], name="12個月均線", line=dict(color="#2b6cb0", width=2.2)), row=1, col=1)
+
+    fig.add_trace(go.Bar(x=dates, y=[r["yoy_pct"] for r in tail], name="單月 YoY (%)", marker_color="rgba(237,137,54,0.6)"), row=2, col=1)
+    fig.add_trace(go.Scatter(x=dates, y=[r["ytd_yoy_pct"] for r in tail], name="累計營收 YoY (%)", line=dict(color="#2f855a", width=2.2)), row=2, col=1)
+    fig.add_hline(y=0, line_color="gray", line_width=1, row=2, col=1)
+    fig.update_layout(
+        title="月營收長短期均線（3M vs 12M）與累計年增率",
+        height=470,
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
+        margin=dict(l=30, r=30, t=60, b=30),
+    )
+    return fig
+
+
+def weekly_ma60_chart(series: list[dict[str, Any]]) -> go.Figure:
+    dates = [r["date"] for r in series]
+    fig = go.Figure()
+    fig.add_trace(go.Scatter(x=dates, y=[r["close"] for r in series], name="週收盤價", line=dict(color="#2d3748", width=2)))
+    fig.add_trace(go.Scatter(x=dates, y=[r["ma60w"] for r in series], name="60 週均線", line=dict(color="#dd6b20", width=2.3)))
+    fig.update_layout(
+        title="價值催化劑：週線收盤價 vs. 60 週均線",
+        yaxis_title="價格 (元)",
+        height=340,
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
+        margin=dict(l=30, r=30, t=55, b=30),
+    )
+    return fig
+
+
+def river_chart(series: list[dict[str, Any]], title: str) -> go.Figure:
+    dates = [r["date"] for r in series]
+    fig = go.Figure()
+    for field, name, color in [
+        ("max_line", "最高 (高估警戒)", "#e53e3e"),
+        ("p75_line", "P75 (偏高)", "#ed8936"),
+        ("p50_line", "P50 (合理中軸)", "#ecc94b"),
+        ("p25_line", "P25 (偏低價值)", "#48bb78"),
+        ("min_line", "最低 (低估)", "#3182ce"),
+    ]:
+        fig.add_trace(
+            go.Scatter(
+                x=dates,
+                y=[r.get(field) for r in series],
+                name=name,
+                line=dict(color=color, width=1.4, dash="dot"),
+            )
+        )
+    fig.add_trace(
+        go.Scatter(
+            x=dates,
+            y=[r["close"] for r in series],
+            name="實際股價",
+            line=dict(color="#1a202c", width=2.5),
+        )
+    )
+    fig.update_layout(
+        title=title,
+        yaxis_title="價格 (元)",
+        height=400,
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
+        margin=dict(l=30, r=30, t=60, b=30),
+    )
+    return fig
+
+
+def peer_dupont_comparison_chart(rows: list[dict[str, Any]]) -> go.Figure:
+    ok = [r for r in rows if not r.get("error")]
+    names = [f"{r['stock_id']} {r['stock_name']}" for r in ok]
+    fig = make_subplots(
+        rows=1,
+        cols=3,
+        subplot_titles=("ROE (%)", "本業利潤率 (%)", "資產周轉率 (倍)"),
+    )
+    fig.add_trace(go.Bar(x=names, y=[r.get("roe_ttm_pct") for r in ok], name="ROE", marker_color="#2b6cb0"), row=1, col=1)
+    fig.add_trace(go.Bar(x=names, y=[r.get("operating_margin_pct") for r in ok], name="本業利潤率", marker_color="#dd6b20"), row=1, col=2)
+    fig.add_trace(go.Bar(x=names, y=[r.get("asset_turnover") for r in ok], name="資產周轉率", marker_color="#2f855a"), row=1, col=3)
+    fig.update_layout(title="同業 / 觀察名單 5 階層杜邦核心因子橫比", height=360, showlegend=False, margin=dict(l=25, r=25, t=60, b=40))
+    return fig
