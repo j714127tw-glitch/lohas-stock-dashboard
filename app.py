@@ -13,6 +13,10 @@ import streamlit.components.v1 as components
 from src.backtest import run_backtest
 from src.chart_component import build_echarts_html
 from src.data_fetcher import fetch_stock_history, search_tw_stocks
+from src.health.config import DB_PATH, STYLE_WEIGHTS
+from src.health.data_fetcher import resolve_finmind_token
+from src.health.database import get_setting, init_db, set_setting
+from src.health.ui import render_batch_health_tab, render_health_tab
 from src.indicators import (
     compute_best_signal_streak,
     compute_five_line,
@@ -436,6 +440,7 @@ def plot_synced_charts(
 
 
 # --- Session State 初始化 ---
+init_db(DB_PATH)
 if "symbol" not in st.session_state:
     st.session_state["symbol"] = "0050"
 if "staff_years" not in st.session_state:
@@ -443,9 +448,63 @@ if "staff_years" not in st.session_state:
 if "search_matches" not in st.session_state:
     st.session_state["search_matches"] = []
 
+# --- 側邊欄：個股體質評分風格與 FinMind Token 設定 ---
+with st.sidebar:
+    st.header("🏥 體質引擎設定")
+    tok_val, tok_src = resolve_finmind_token(db_path=DB_PATH)
+    if tok_val:
+        st.success(f"🟢 FinMind Token 已啟用\n來源：{tok_src}（600 次/小時）")
+    else:
+        st.warning("🟡 未偵測到 FinMind Token（免登入 300 次/小時，建議填入個人免費 Token）")
+
+    style_options = {
+        "balanced": "均衡型（預設：嚴守排雷＋5階層杜邦）",
+        "defensive": "穩健存股防禦型（高配息／低負債權重）",
+        "growth": "價值成長進攻型（高動能／本業獲利權重）",
+    }
+    health_style = st.selectbox(
+        "體質評分風格",
+        options=list(style_options.keys()),
+        format_func=lambda k: style_options[k],
+        index=0,
+    )
+
+    with st.expander("進階權重微調", expanded=False):
+        base_w = STYLE_WEIGHTS[health_style]
+        use_custom_w = st.checkbox("啟用自訂維度權重", value=False)
+        w_a = st.slider("A. 獲利與商業模式", 5, 50, int(base_w["A_profitability"]))
+        w_b = st.slider("B. 現金流與資本效率", 5, 50, int(base_w["B_cashflow"]))
+        w_c = st.slider("C. 週轉與財務結構", 5, 50, int(base_w["C_structure"]))
+        w_d = st.slider("D. 營收動能與真實成長", 5, 50, int(base_w["D_momentum"]))
+        w_e = st.slider("E. 治理與籌碼底氣", 5, 50, int(base_w["E_governance"]))
+        custom_health_weights = (
+            {
+                "A_profitability": w_a,
+                "B_cashflow": w_b,
+                "C_structure": w_c,
+                "D_momentum": w_d,
+                "E_governance": w_e,
+            }
+            if use_custom_w
+            else None
+        )
+
+    with st.expander("本機 FinMind Token 設定（選填）", expanded=False):
+        cur_db_tok = get_setting("finmind_token", "", db_path=DB_PATH)
+        tok_in = st.text_input("貼上個人 FinMind Token（本機儲存）", value=cur_db_tok, type="password")
+        enable_sponsor = st.checkbox(
+            "我有 FinMind Sponsor 等級（啟用集保400/1000張大戶）",
+            value=get_setting("enable_sponsor_holding_per", "0", db_path=DB_PATH) == "1",
+        )
+        if st.button("儲存 Token 設定"):
+            set_setting("finmind_token", tok_in.strip(), db_path=DB_PATH)
+            set_setting("enable_sponsor_holding_per", "1" if enable_sponsor else "0", db_path=DB_PATH)
+            st.success("已儲存設定！")
+            st.rerun()
+
 # --- 頂部導覽與查詢列 ---
-st.title("📈 台股樂活五線譜・樂活通道・週KD 與回測系統")
-st.caption("全部以還原收盤價計算（含除權息與分割調整）｜支援台股上市櫃個股與 ETF（可輸入代號或中文關鍵字）")
+st.title("📈 台股樂活五線譜・個股體質健檢・共振回測系統")
+st.caption("技術位階（還原價五線譜/通道/週KD）× 基本面體質排雷（5階層杜邦/CCC/雙Z/艾蜜莉10項/河流圖與5年長期價值）")
 
 col_in, col_btn, col_quick = st.columns([2.2, 0.9, 4.9])
 with col_in:
@@ -617,9 +676,15 @@ with h_col2:
 
 st.divider()
 
-# --- 三個主要分頁：指標總覽與圖表 / 策略回測系統 / 每日掃描清單 ---
-tab_overview, tab_backtest, tab_scan = st.tabs(
-    ["📊 指標總覽與圖表", "🧪 策略回測系統（無未來函數）", "📡 每日掃描清單（ETF + 前200大）"]
+# --- 五個主要分頁：五線譜總覽 / 個股體質健檢 / 多股批次與同業橫比 / 策略回測 / 每日掃描清單 ---
+tab_overview, tab_health, tab_batch, tab_backtest, tab_scan = st.tabs(
+    [
+        "📊 指標總覽與圖表",
+        "🏥 個股體質與估價健檢",
+        "🔎 多股體質批次與同業橫比",
+        "🧪 策略回測系統（無未來函數）",
+        "📡 每日掃描清單（ETF + 前200大）",
+    ]
 )
 
 with tab_overview:
@@ -778,6 +843,18 @@ with tab_overview:
         f"{base_code} {display_name}",
     )
     components.html(echarts_html, height=1185, scrolling=False)
+
+with tab_health:
+    render_health_tab(
+        stock_id=base_code,
+        display_name=display_name,
+        df_daily=df_daily,
+        style=health_style,
+        custom_weights=custom_health_weights,
+    )
+
+with tab_batch:
+    render_batch_health_tab(style=health_style)
 
 with tab_backtest:
     st.markdown("#### ⚙️ 策略參數設定（採用滾動視窗 Rolling Window，絕無未來函數）")
@@ -1085,6 +1162,7 @@ with tab_scan:
                         "週K/D": f"{x['week_k']:.1f} / {x['week_d']:.1f}",
                         "共振分級": tier_display.get(x.get("resonance_tier", ""), "-"),
                         "評分": f"{x['resonance_score']}/5",
+                        "體質排雷": x.get("health_summary_tag", "-") if x.get("type") == "STOCK" else "ETF",
                     }
                     for x in filtered
                 ]
@@ -1095,14 +1173,17 @@ with tab_scan:
             jump_col1, jump_col2 = st.columns([3, 1])
             with jump_col1:
                 pick_code = st.selectbox(
-                    "快速跳轉查看單檔完整圖表與回測",
+                    "快速跳轉查看單檔完整圖表、體質健檢與回測",
                     options=[f"{x['code']} {x['name']}" for x in filtered],
                 )
             with jump_col2:
                 st.write("")
                 st.write("")
                 if st.button("📈 切換到此標的", use_container_width=True, type="primary"):
-                    st.session_state["symbol"] = pick_code.split(" ")[0]
+                    picked_code = pick_code.split(" ")[0]
+                    st.session_state["symbol"] = picked_code
+                    if not picked_code.startswith("00"):
+                        st.session_state.setdefault("loaded_health_codes", set()).add(picked_code)
                     st.rerun()
         else:
             st.info("目前篩選條件下無符合標的，可試著調低 R² 門檻或切換篩選條件。")
