@@ -1,0 +1,44 @@
+name: 同步阿勳最新名單精簡快照
+
+on:
+  schedule:
+    # 台灣時間 (UTC+8) 週一至週五 21:00（盤後初版：更新價格、預估 EPS 與水位）
+    - cron: "0 13 * * 1-5"
+    # 台灣時間 (UTC+8) 週二至週六 01:30（最終版：補齊資券與最新主力籌碼）
+    - cron: "30 17 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync-stockman-slim:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: 檢出專案程式碼
+        uses: actions/checkout@v4
+
+      - name: 設定 Python 3.12 環境
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 安裝精簡相依套件
+        run: pip install requests pydantic
+
+      - name: 下載並產出 data/stockman_slim.json
+        run: python -m src.health.stockman_sync
+
+      - name: 提交最新精簡快照至 Repository
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/stockman_slim.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: 自動更新阿勳最新名單精簡快照 (stockman_slim.json)"
+            git push
+          else
+            echo "精簡快照無變更，跳過 commit。"
+          fi
