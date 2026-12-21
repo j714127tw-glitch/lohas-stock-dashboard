@@ -16,7 +16,17 @@ from src.data_fetcher import fetch_stock_history, search_tw_stocks
 from src.health.config import DB_PATH, STYLE_WEIGHTS
 from src.health.data_fetcher import resolve_finmind_token
 from src.health.database import get_setting, init_db, set_setting
-from src.health.ui import render_batch_health_tab, render_health_tab
+from src.health.stockman_sync import (
+    load_slim_snapshot,
+    parse_stockman_csv_bytes,
+    save_slim_snapshot,
+    sync_from_gdrive,
+)
+from src.health.ui import (
+    render_batch_health_tab,
+    render_health_tab,
+    render_market_temperature_tab,
+)
 from src.indicators import (
     compute_best_signal_streak,
     compute_five_line,
@@ -502,6 +512,38 @@ with st.sidebar:
             st.success("已儲存設定！")
             st.rerun()
 
+    st.divider()
+    st.subheader("📦 阿勳最新名單快照")
+    sm_snap = load_slim_snapshot()
+    if sm_snap:
+        ms_sb = sm_snap["market_summary"]
+        st.caption(
+            f"🟢 資料日：`{sm_snap.get('data_date') or '-'}`｜共 **{ms_sb['total_stocks']}** 檔\n"
+            f"安全價以下：**{ms_sb['below_safe_pct']:.1f}%** ({ms_sb['below_safe_count']} 檔)"
+        )
+    else:
+        st.caption("🟡 尚未載入精簡快照，請點下方同步。")
+
+    if st.button("🔄 立即從雲端同步最新名單", use_container_width=True):
+        with st.spinner("正在從 Google Drive 下載並精簡壓縮（約 3~8 秒）..."):
+            try:
+                sync_from_gdrive()
+                st.success("精簡快照已更新！")
+                st.rerun()
+            except Exception as exc:
+                st.error(f"雲端同步失敗：{exc}")
+
+    with st.expander("手動上傳最新名單.csv（備援）", expanded=False):
+        up_csv = st.file_uploader("選擇最新名單.csv", type=["csv"], key="upload_stockman_csv")
+        if up_csv is not None:
+            try:
+                snap = parse_stockman_csv_bytes(up_csv.read(), source_label=f"upload:{up_csv.name}")
+                save_slim_snapshot(snap)
+                st.success(f"匯入完成！共 {snap['market_summary']['total_stocks']} 檔（資料日 {snap['data_date']}）")
+                st.rerun()
+            except Exception as exc:
+                st.error(f"匯入失敗：{exc}")
+
 # --- 頂部導覽與查詢列 ---
 st.title("📈 台股樂活五線譜・個股體質健檢・共振回測系統")
 st.caption("技術位階（還原價五線譜/通道/週KD）× 基本面體質排雷（5階層杜邦/CCC/雙Z/艾蜜莉10項/河流圖與5年長期價值）")
@@ -676,11 +718,12 @@ with h_col2:
 
 st.divider()
 
-# --- 五個主要分頁：五線譜總覽 / 個股體質健檢 / 多股批次與同業橫比 / 策略回測 / 每日掃描清單 ---
-tab_overview, tab_health, tab_batch, tab_backtest, tab_scan = st.tabs(
+# --- 六個主要分頁 ---
+tab_overview, tab_market, tab_health, tab_batch, tab_backtest, tab_scan = st.tabs(
     [
         "📊 指標總覽與圖表",
-        "🏥 個股體質與估價健檢",
+        "🌡️ 市場水位與產業冷熱",
+        "🏥 個股體質與追價安全圈",
         "🔎 多股體質批次與同業橫比",
         "🧪 策略回測系統（無未來函數）",
         "📡 每日掃描清單（ETF + 前200大）",
@@ -843,6 +886,9 @@ with tab_overview:
         f"{base_code} {display_name}",
     )
     components.html(echarts_html, height=1185, scrolling=False)
+
+with tab_market:
+    render_market_temperature_tab()
 
 with tab_health:
     render_health_tab(
