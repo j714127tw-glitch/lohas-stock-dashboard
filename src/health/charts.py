@@ -301,3 +301,62 @@ def peer_dupont_comparison_chart(rows: list[dict[str, Any]]) -> go.Figure:
     fig.add_trace(go.Bar(x=names, y=[r.get("asset_turnover") for r in ok], name="資產周轉率", marker_color="#2f855a"), row=1, col=3)
     fig.update_layout(title="同業 / 觀察名單 5 階層杜邦核心因子橫比", height=360, showlegend=False, margin=dict(l=25, r=25, t=60, b=40))
     return fig
+
+
+def market_water_level_chart(market_summary: dict[str, Any]) -> go.Figure:
+    zones = ["低估", "偏低", "合理", "偏高", "高估", "警示"]
+    colors = ["#1d4ed8", "#16a34a", "#eab308", "#f97316", "#dc2626", "#7f1d1d"]
+    counts = [market_summary.get("zone_counts", {}).get(z, 0) for z in zones]
+    fig = go.Figure(
+        data=[
+            go.Bar(
+                x=zones,
+                y=counts,
+                marker_color=colors,
+                text=[f"{c} 檔" for c in counts],
+                textposition="outside",
+            )
+        ]
+    )
+    fig.update_layout(
+        title="全市場六階水位分布（不含尚無水位標的）",
+        yaxis_title="檔數",
+        height=340,
+        margin=dict(l=30, r=30, t=55, b=30),
+    )
+    return fig
+
+
+def industry_heat_chart(industries: list[dict[str, Any]], mode: str = "cool") -> go.Figure:
+    if mode == "cool":
+        sorted_inds = sorted(industries, key=lambda x: (-x["cool_pct"], -x["cool_count"]))[:12]
+        y_vals = [x["cool_pct"] for x in sorted_inds][::-1]
+        color = "#16a34a"
+        title = "偏低以下佔比最高（Top 12 偏冷細分產業）"
+    else:
+        sorted_inds = sorted(industries, key=lambda x: (-x["hot_pct"], -x["hot_count"]))[:12]
+        y_vals = [x["hot_pct"] for x in sorted_inds][::-1]
+        color = "#dc2626"
+        title = "偏高以上佔比最高（Top 12 偏熱細分產業）"
+
+    labels = [f"{x['industry']} ({x['has_zone']}檔)" for x in sorted_inds][::-1]
+    fig = go.Figure(
+        data=[
+            go.Bar(
+                x=y_vals,
+                y=labels,
+                orientation="h",
+                marker_color=color,
+                text=[f"{v:.1f}%" for v in y_vals],
+                textposition="outside",
+            )
+        ]
+    )
+    fig.update_layout(
+        title=title,
+        xaxis_title="佔比 (%)",
+        xaxis=dict(range=[0, 110]),
+        height=390,
+        margin=dict(l=16, r=32, t=50, b=30),
+    )
+    return fig

@@ -45,10 +45,15 @@ def init_db(db_path: Path = DB_PATH) -> None:
                     is_leader INTEGER DEFAULT 0,
                     bad_news_type TEXT DEFAULT 'none',
                     notes TEXT DEFAULT '',
+                    buy_plan_json TEXT DEFAULT '{}',
                     updated_at REAL NOT NULL
                 )
                 """
             )
+            # 相容既有資料庫，若無 buy_plan_json 欄位則安全新增
+            cols = {r["name"] for r in cur.execute("PRAGMA table_info(qualitative_notes)").fetchall()}
+            if "buy_plan_json" not in cols:
+                cur.execute("ALTER TABLE qualitative_notes ADD COLUMN buy_plan_json TEXT DEFAULT '{}'")
             cur.execute(
                 """
                 CREATE TABLE IF NOT EXISTS watchlists (
@@ -294,8 +299,56 @@ def get_setting(key: str, default: str = "", db_path: Path = DB_PATH) -> str:
             conn.close()
 
 
+def get_buy_plan(stock_id: str, db_path: Path = DB_PATH) -> dict[str, Any]:
+    """讀取單股「我的買進計畫卡」。"""
+    init_db(db_path)
+    with _DB_LOCK:
+        conn = get_connection(db_path)
+        try:
+            row = conn.execute(
+                "SELECT buy_plan_json FROM qualitative_notes WHERE stock_id = ?", (stock_id,)
+            ).fetchone()
+            if not row or not row["buy_plan_json"]:
+                return {}
+            return json.loads(row["buy_plan_json"])
+        finally:
+            conn.close()
+
+
+def upsert_buy_plan(stock_id: str, plan: dict[str, Any], db_path: Path = DB_PATH) -> dict[str, Any]:
+    """儲存單股「我的買進計畫卡」，保留既有質化筆記。"""
+    init_db(db_path)
+    now = time.time()
+    serialized = json.dumps(plan, ensure_ascii=False)
+    with _DB_LOCK:
+        conn = get_connection(db_path)
+        try:
+            existing = conn.execute(
+                "SELECT stock_id FROM qualitative_notes WHERE stock_id = ?", (stock_id,)
+            ).fetchone()
+            if existing:
+                conn.execute(
+                    "UPDATE qualitative_notes SET buy_plan_json = ?, updated_at = ? WHERE stock_id = ?",
+                    (serialized, now, stock_id),
+                )
+            else:
+                conn.execute(
+                    """
+                    INSERT INTO qualitative_notes (
+                        stock_id, industry_cagr, moat_checks_json, is_leader,
+                        bad_news_type, notes, buy_plan_json, updated_at
+                    ) VALUES (?, 8.0, '{}', 0, 'none', '', ?, ?)
+                    """,
+                    (stock_id, serialized, now),
+                )
+            conn.commit()
+        finally:
+            conn.close()
+    return plan
+
+
 def export_user_data(db_path: Path = DB_PATH) -> dict[str, Any]:
-    """匯出所有質化檢核筆記與自訂觀察名單（供 Streamlit Cloud 休眠備份）。"""
+    """匯出所有質化檢核筆記、買進計畫與自訂觀察名單（供 Streamlit Cloud 休眠備份）。"""
     init_db(db_path)
     with _DB_LOCK:
         conn = get_connection(db_path)
@@ -312,6 +365,7 @@ def export_user_data(db_path: Path = DB_PATH) -> dict[str, Any]:
                         "is_leader": bool(r["is_leader"]),
                         "bad_news_type": r["bad_news_type"],
                         "notes": r["notes"],
+                        "buy_plan": json.loads(r["buy_plan_json"] or "{}"),
                     }
                     for r in notes
                 ],
@@ -328,7 +382,7 @@ def export_user_data(db_path: Path = DB_PATH) -> dict[str, Any]:
 
 
 def import_user_data(payload: dict[str, Any], db_path: Path = DB_PATH) -> tuple[int, int]:
-    """匯入質化檢核筆記與自訂觀察名單 JSON，回傳 (匯入筆記數, 匯入名單數)。"""
+    """匯入質化檢核筆記、買進計畫與自訂觀察名單 JSON，回傳 (匯入筆記數, 匯入名單數)。"""
     init_db(db_path)
     note_cnt = 0
     wl_cnt = 0
@@ -345,6 +399,8 @@ def import_user_data(payload: dict[str, Any], db_path: Path = DB_PATH) -> tuple[
             notes=str(item.get("notes", "")),
             db_path=db_path,
         )
+        if item.get("buy_plan"):
+            upsert_buy_plan(sid, dict(item["buy_plan"]), db_path=db_path)
         note_cnt += 1
 
     for wl in payload.get("custom_watchlists", []):

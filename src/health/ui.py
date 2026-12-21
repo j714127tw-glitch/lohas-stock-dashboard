@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 from typing import Any
+from urllib.parse import quote
 
 import pandas as pd
 import streamlit as st
@@ -10,6 +11,8 @@ from src.health.charts import (
     cashflow_chart,
     ccc_chart,
     dupont_chart,
+    industry_heat_chart,
+    market_water_level_chart,
     monthly_revenue_chart,
     peer_dupont_comparison_chart,
     profitability_margins_chart,
@@ -23,13 +26,20 @@ from src.health.config import DB_PATH
 from src.health.database import (
     delete_watchlist,
     export_user_data,
+    get_buy_plan,
     get_qualitative_note,
     import_user_data,
     list_watchlists,
+    upsert_buy_plan,
     upsert_qualitative_note,
     upsert_watchlist,
 )
 from src.health.service import analyze_stock, batch_scan_health, has_cached_health
+from src.health.stockman_sync import (
+    compute_safe_circle,
+    get_stockman_entry,
+    load_slim_snapshot,
+)
 
 
 def render_health_tab(
@@ -50,6 +60,20 @@ def render_health_tab(
 
     loaded_set: set[str] = st.session_state.setdefault("loaded_health_codes", set())
     cached_ok = has_cached_health(sid)
+    sm = get_stockman_entry(sid)
+
+    if sm:
+        tdcc_tag = f"{sm['tdcc_1000_pct']:.2f}%" if sm.get("tdcc_1000_pct") is not None else "-"
+        tdcc_chg = f"4週 {sm['tdcc_1000_chg_4w']:+.2f}%" if sm.get("tdcc_1000_chg_4w") is not None else ""
+        with st.container(border=True):
+            st.caption(f"⚡ **阿勳最新名單精簡快照**（資料日 `{sm.get('date') or '-'}`｜0 FinMind 額度消耗）｜細分產業：**{sm.get('industry') or '-'}**｜建議評價法：**{sm.get('recommended_method') or '-'}**")
+            sc1, sc2, sc3, sc4, sc5, sc6 = st.columns(6)
+            sc1.metric("水位 / 河向", f"{sm.get('price_zone') or '-'}", f"PE河:{sm.get('pe_river_dir') or '-'} / PB河:{sm.get('pb_river_dir') or '-'}")
+            sc2.metric("機構預估 EPS", f"{sm['inst_eps']:.2f}" if sm.get("inst_eps") is not None else "-", f"{sm.get('inst_count') or 0} 家機構")
+            sc3.metric("預估成長力 / PEG", f"{sm['inst_growth_pct']:.1f}%" if sm.get("inst_growth_pct") is not None else "-", f"PEG {sm.get('peg') or '-'} / PETR {sm.get('petr') or '-'}")
+            sc4.metric("PE / PB 潛在報酬", f"{sm['pe_mos_pct']:.1f}%" if sm.get("pe_mos_pct") is not None else "-", f"PB {sm['pb_mos_pct']:.1f}%" if sm.get("pb_mos_pct") is not None else "")
+            sc5.metric("關注度 / 籌碼力道", f"{sm.get('attention') or '-'}", f"{sm.get('chip_force') or '-'}")
+            sc6.metric("千張大戶佔比", tdcc_tag, ("🚨連4週減少 " if sm.get("tdcc_down_4w") else "") + tdcc_chg)
 
     col_h1, col_h2 = st.columns([3.5, 1.5])
     with col_h1:
@@ -304,7 +328,20 @@ def render_health_tab(
         g2.metric("董監質押比（紅線<33%）", f"{gov['director_pledge_ratio_pct']}%" if gov.get("director_pledge_ratio_pct") is not None else "N/A")
         g3.metric("外資持股比 / 合計", f"{gov.get('foreign_holding_ratio_pct') or '-'}% / {gov.get('combined_insider_inst_pct') or '-'}%")
         g4.metric("60 週均線狀態", f"{gov.get('ma60w_price') or '-'} 元", gov.get("ma60w_status", ""))
-        st.caption(f"集保大戶說明：{gov.get('large_holder_note', '')}")
+
+        if sm:
+            st.markdown("##### 📦 阿勳 `最新名單.csv` 加值籌碼（免費解鎖大戶分級與主力集中度）")
+            if sm.get("tdcc_down_4w"):
+                st.error("🛡️ **盾牌紀律警訊**：千張大戶持股比例已**連續 4 週減少**，追高或續抱須提高警覺！")
+            c_s1, c_s2, c_s3, c_s4, c_s5 = st.columns(5)
+            c_s1.metric("關注度 / 籌碼力道", sm.get("attention") or "-", sm.get("chip_force") or "-")
+            c_s2.metric("近 5 / 20 日主力", f"{sm.get('major_5d') or '-'} 張", f"20日 {sm.get('major_20d') or '-'} 張")
+            c_s3.metric("5 / 20 日集中度", f"{sm.get('conc_5d') if sm.get('conc_5d') is not None else '-'}%", f"20日 {sm.get('conc_20d') if sm.get('conc_20d') is not None else '-'}%")
+            c_s4.metric("400 張以上大戶", f"{sm.get('tdcc_400_pct') if sm.get('tdcc_400_pct') is not None else '-'}%", f"內部人：{sm.get('insider_status') or '-'}")
+            c_s5.metric("1000 張以上大戶", f"{sm.get('tdcc_1000_pct') if sm.get('tdcc_1000_pct') is not None else '-'}%", f"近4週 {sm['tdcc_1000_chg_4w']:+.2f}%" if sm.get("tdcc_1000_chg_4w") is not None else "")
+        else:
+            st.caption(f"集保大戶說明：{gov.get('large_holder_note', '')}")
+
         if gov.get("weekly_series"):
             st.plotly_chart(weekly_ma60_chart(gov["weekly_series"]), use_container_width=True)
 
@@ -372,26 +409,142 @@ def render_health_tab(
             else:
                 st.info("淨值資料不足，無法繪製股價淨值比河流圖。")
 
-        st.markdown("#### 3. 阿勳「5 年長期價值 × 安全邊際」試算機")
-        qual_note = data["qualitative_note"]
-        fy_c1, fy_c2, fy_c3 = st.columns(3)
-        with fy_c1:
-            sim_eps = st.number_input("基期近 12 月 EPS（可手動扣一次性業外）", value=float(val["ttm_eps"] or 0.0), step=0.1, format="%.2f", key=f"eps_{sid}")
-        with fy_c2:
-            sim_cagr = st.number_input("預估未來 5 年產業 CAGR (%)", value=float(qual_note.get("industry_cagr", 8.0)), min_value=-20.0, max_value=80.0, step=1.0, key=f"cagr_{sid}")
-        with fy_c3:
-            default_pe = float((val["pe_multiples"].get("p75") if sim_cagr >= 15 else val["pe_multiples"].get("p50")) or val["current_pe"] or 15.0)
-            sim_pe = st.number_input("目標本益比倍數 (P50~P75)", value=default_pe, min_value=1.0, max_value=100.0, step=0.5, key=f"pe_{sid}")
+        st.markdown("#### 3. 🎯 追價安全圈（今年 ＋ 看 0～5 年後・未折現）")
+        st.caption("公式：`目標價 = 預估 EPS × 本益比倍數（安全/合理/觀望） × (1 + 每年成長率)^幾年後`｜若將 EPS 改填 **FactSet 2028 中位數**，建議「幾年後」設 0 避免重複複利。")
 
-        if sim_eps > 0 and val.get("current_price"):
-            eps_5y = sim_eps * ((1.0 + sim_cagr / 100.0) ** 5)
-            lt_val = eps_5y * sim_pe
-            mos_pct = (lt_val - val["current_price"]) / val["current_price"] * 100.0
+        # 參考指標標尺列（優先取最新名單精簡快照）
+        if sm:
+            ref_cols = st.columns(5)
+            ref_cols[0].metric("機構預估 EPS", f"{sm['inst_eps']:.2f}" if sm.get("inst_eps") is not None else "-", f"{sm.get('inst_count') or 0} 家預估")
+            ref_cols[1].metric("機構預估成長力", f"{sm['inst_growth_pct']:.1f}%" if sm.get("inst_growth_pct") is not None else "-", f"預估PE {sm.get('forward_pe') or '-'}")
+            ref_cols[2].metric("歷史 EPS 複合成長", f"3Y {sm.get('eps_cagr_3y_pct') or '-'}%", f"5Y {sm.get('eps_cagr_5y_pct') or '-'}%")
+            ref_cols[3].metric("重估成長力", f"3Y {sm.get('reval_growth_3y_pct') or '-'}%", f"5Y {sm.get('reval_growth_5y_pct') or '-'}%")
+            ref_cols[4].metric("PEG / PETR", f"{sm.get('peg') or '-'} / {sm.get('petr') or '-'}", f"連{sm.get('eps_growth_streak') or '-'}年成長")
+
+        next_yr = pd.Timestamp.now().year + 2
+        factset_q = quote(f"{display_name} {sid} 機構預估 {next_yr} EPS 中位數 FactSet")
+        cagr_kw_base = (sm.get("industry") if sm and sm.get("industry") else prof.get("industry_category", ""))
+        cagr_q = quote(f"{cagr_kw_base} {display_name} CAGR growth 2026 2030 Gartner IDC")
+        st.markdown(
+            f"🔍 **外部查證捷徑**："
+            f"[查 {display_name} {next_yr} FactSet EPS 中位數](https://www.google.com/search?q={factset_q}) ｜ "
+            f"[查國外細分產業未來 5 年 CAGR 市調](https://www.google.com/search?q={cagr_q})"
+        )
+
+        # 自動帶入預設值
+        default_inst_eps = float((sm.get("inst_eps") if sm else None) or val.get("ttm_eps") or 0.0)
+        default_pe_safe = float((sm.get("pe_p25") if sm else None) or val["pe_multiples"].get("p25") or 12.0)
+        default_pe_mid = float((sm.get("pe_p50") if sm else None) or val["pe_multiples"].get("p50") or val.get("current_pe") or 15.0)
+        default_pe_watch = float((sm.get("pe_p75") if sm else None) or val["pe_multiples"].get("p75") or 20.0)
+
+        sc_a1, sc_a2, sc_a3, sc_a4 = st.columns([1.4, 1, 1, 1])
+        with sc_a1:
+            sim_eps = st.number_input("預估 EPS（預設機構預估，可改貼 FactSet）", value=default_inst_eps, step=0.1, format="%.2f", key=f"sc_eps_{sid}")
+        with sc_a2:
+            sim_pe_safe = st.number_input("安全倍數 (P25)", value=default_pe_safe, min_value=1.0, max_value=150.0, step=0.5, key=f"sc_pe25_{sid}")
+        with sc_a3:
+            sim_pe_mid = st.number_input("合理倍數 (P50)", value=default_pe_mid, min_value=1.0, max_value=150.0, step=0.5, key=f"sc_pe50_{sid}")
+        with sc_a4:
+            sim_pe_watch = st.number_input("觀望倍數 (P75)", value=default_pe_watch, min_value=1.0, max_value=150.0, step=0.5, key=f"sc_pe75_{sid}")
+
+        sc_b1, sc_b2, sc_b3 = st.columns([1.4, 1.8, 1])
+        with sc_b1:
+            sim_years = st.slider("幾年後（0 = 今年三個價）", min_value=0, max_value=5, value=0, step=1, key=f"sc_yr_{sid}")
+        with sc_b2:
+            preset_opts = ["0%", "5%", "10%", "保守8折(重估5Y)", "自己填"]
+            g_choice = st.radio("每年成長率快捷選擇（成長率由你決定）", preset_opts, index=2, horizontal=True, key=f"sc_gmode_{sid}")
+        with sc_b3:
+            qual_note = data["qualitative_note"]
+            if g_choice == "0%":
+                sim_g = 0.0
+            elif g_choice == "5%":
+                sim_g = 5.0
+            elif g_choice == "10%":
+                sim_g = 10.0
+            elif g_choice == "保守8折(重估5Y)":
+                reval5 = (sm.get("reval_growth_5y_pct") if sm else None)
+                sim_g = round(min(25.0, max(0.0, (reval5 * 0.8))) , 1) if reval5 is not None else 8.0
+            else:
+                sim_g = float(qual_note.get("industry_cagr", 8.0))
+            sim_cagr = st.number_input("套用年成長率 (%)", value=float(sim_g), min_value=-50.0, max_value=80.0, step=0.5, key=f"sc_gval_{sid}_{g_choice}")
+
+        cur_price = val.get("current_price") or (sm.get("price") if sm else None)
+        if sim_eps > 0:
+            tri = compute_safe_circle(sim_eps, sim_pe_safe, sim_pe_mid, sim_pe_watch, years=sim_years, annual_growth_pct=sim_cagr)
+            lbl_prefix = "今年" if sim_years == 0 else f"{sim_years} 年後（未折現）"
+            diff_safe_pct = ((cur_price - tri["safe"]) / tri["safe"] * 100.0) if (cur_price and tri["safe"] > 0) else None
+            diff_txt = f"比安全價 {'便宜' if diff_safe_pct <= 0 else '貴'} {abs(diff_safe_pct):.1f}%" if diff_safe_pct is not None else ""
             s1, s2, s3, s4 = st.columns(4)
-            s1.metric("預估 5 年後 EPS", f"{eps_5y:.2f} 元")
-            s2.metric("五年長期價值", f"{lt_val:.2f} 元")
-            s3.metric("長期安全邊際", f"{mos_pct:.1f}%")
-            s4.metric("達標判定", "✅ ≥80% 價值覺醒達標" if mos_pct >= 80 else ("🟡 正安全邊際" if mos_pct > 0 else "🔴 已提前反映"))
+            s1.metric(f"{lbl_prefix} 安全價", f"{tri['safe']:,.2f} 元", diff_txt)
+            s2.metric(f"{lbl_prefix} 合理價", f"{tri['reasonable']:,.2f} 元")
+            s3.metric(f"{lbl_prefix} 觀望價", f"{tri['watch']:,.2f} 元")
+            mos_mid = ((tri["reasonable"] - cur_price) / cur_price * 100.0) if (cur_price and cur_price > 0) else None
+            s4.metric("合理價潛在空間", f"{mos_mid:+.1f}%" if mos_mid is not None else "-", "✅ ≥80% 達標" if (mos_mid is not None and mos_mid >= 80) else "")
+
+            # 保守 / 基準 / 樂觀 敏感度對照表（模糊的正確）
+            if sim_years > 0:
+                sens_rows = []
+                for lbl_s, dg in [("保守 (g-3%)", -3.0), ("基準 (g)", 0.0), ("樂觀 (g+3%)", 3.0)]:
+                    g_s = round(sim_cagr + dg, 1)
+                    t_s = compute_safe_circle(sim_eps, sim_pe_safe, sim_pe_mid, sim_pe_watch, years=sim_years, annual_growth_pct=g_s)
+                    mos_s = ((t_s["reasonable"] - cur_price) / cur_price * 100.0) if (cur_price and cur_price > 0) else None
+                    sens_rows.append(
+                        {
+                            "情境": lbl_s,
+                            "假設年成長": f"{g_s:.1f}%",
+                            "安全價 (P25)": f"{t_s['safe']:,.2f}",
+                            "合理價 (P50)": f"{t_s['reasonable']:,.2f}",
+                            "觀望價 (P75)": f"{t_s['watch']:,.2f}",
+                            "合理價空間": f"{mos_s:+.1f}%" if mos_s is not None else "-",
+                        }
+                    )
+                st.dataframe(pd.DataFrame(sens_rows), use_container_width=True, hide_index=True)
+
+            # 我的買進計畫卡
+            with st.expander("📝 我的買進計畫卡（儲存至 SQLite，可透過 JSON 備份還原）", expanded=False):
+                bp = get_buy_plan(sid, db_path=DB_PATH)
+                with st.form(key=f"bp_form_{sid}"):
+                    bp1, bp2, bp3 = st.columns(3)
+                    with bp1:
+                        bp_target = st.number_input("我想買在（元）", value=float(bp.get("target_price") or tri["safe"]), step=0.5, format="%.2f")
+                    with bp2:
+                        reason_opts = [
+                            "不選",
+                            "股價落在偏低區間",
+                            "河流圖向上",
+                            "條件瞄準對準了",
+                            "長期價值還有空間（3～5 年安全圈）",
+                            "熱門股，等它回落",
+                            "其他",
+                        ]
+                        cur_r = bp.get("reason", "不選")
+                        bp_reason = st.selectbox("買的理由", reason_opts, index=reason_opts.index(cur_r) if cur_r in reason_opts else 0)
+                    with bp3:
+                        next_opts = [
+                            "不選",
+                            "等股價到想買價",
+                            "等財報出來",
+                            "等河流圖轉向",
+                            "等條件對準",
+                            "每個月例行看一次",
+                            "其他",
+                        ]
+                        cur_n = bp.get("next_check", "不選")
+                        bp_next = st.selectbox("下次什麼時候再看", next_opts, index=next_opts.index(cur_n) if cur_n in next_opts else 0)
+                    if st.form_submit_button("💾 儲存買進計畫"):
+                        upsert_buy_plan(
+                            sid,
+                            {
+                                "target_price": bp_target,
+                                "reason": bp_reason,
+                                "next_check": bp_next,
+                                "snapshot_eps": sim_eps,
+                                "snapshot_years": sim_years,
+                                "snapshot_growth": sim_cagr,
+                            },
+                            db_path=DB_PATH,
+                        )
+                        st.success(f"已儲存 {sid} 的買進計畫（目標 {bp_target:.2f} 元）！")
 
     with sub_tabs[6]:
         st.subheader("第 3 層：半自動化質化檢核與利空辨識筆記")
@@ -582,3 +735,95 @@ def render_batch_health_tab(style: str) -> None:
                     st.session_state["symbol"] = picked
                     st.session_state.setdefault("loaded_health_codes", set()).add(picked)
                     st.rerun()
+
+
+def render_market_temperature_tab() -> None:
+    """渲染「全市場水位溫度計＆細分產業冷熱排行」主頁籤（0 FinMind 額度消耗）。"""
+    st.markdown("#### 🌡️ 全市場水位溫度計與細分產業冷熱排行")
+    snap = load_slim_snapshot()
+    if not snap:
+        st.info(
+            "尚未載入阿勳 `最新名單.csv` 精簡快照。\n\n"
+            "請點擊左側邊欄的 **「🔄 立即從雲端同步最新名單」**（自動從 Google Drive 抓取並壓縮），或手動上傳 `最新名單.csv`。"
+        )
+        return
+
+    ms = snap["market_summary"]
+    inds = snap["industry_summary"]
+    stocks = snap["stocks"]
+
+    st.caption(
+        f"資料基準日：**`{snap.get('data_date') or '-'}`** ｜ "
+        f"集保大戶日：`{snap.get('tdcc_date') or '-'}` ｜ "
+        f"同步時間：`{snap.get('synced_at') or '-'}` ｜ "
+        "0 次 FinMind API 消耗"
+    )
+
+    k1, k2, k3, k4 = st.columns(4)
+    k1.metric("全市場總檔數", f"{ms['total_stocks']} 檔", f"具水位 {ms['has_zone_count']} 檔")
+    k2.metric("安全價以下（低估＋偏低）", f"{ms['below_safe_count']} 檔", f"佔 {ms['below_safe_pct']:.1f}%")
+    k3.metric("偏高以上（偏高＋高估＋警示）", f"{ms['above_high_count']} 檔", f"佔 {ms['above_high_pct']:.1f}%")
+    zc = ms.get("zone_counts", {})
+    k4.metric("低估 / 合理 / 警示", f"{zc.get('低估', 0)} / {zc.get('合理', 0)} / {zc.get('警示', 0)}")
+
+    st.plotly_chart(market_water_level_chart(ms), use_container_width=True)
+
+    min_cnt = st.slider("細分產業最小有水位檔數（過濾極小冷門分類）", min_value=1, max_value=20, value=3, key="mkt_min_ind_cnt")
+    eligible_inds = [x for x in inds if x["has_zone"] >= min_cnt]
+
+    c_cool, c_hot = st.columns(2)
+    with c_cool:
+        st.plotly_chart(industry_heat_chart(eligible_inds, mode="cool"), use_container_width=True)
+    with c_hot:
+        st.plotly_chart(industry_heat_chart(eligible_inds, mode="hot"), use_container_width=True)
+
+    st.markdown("##### 🔎 點選細分產業檢視全部個股（依水位由低→高排序）")
+    sorted_for_pick = sorted(eligible_inds, key=lambda x: (-x["cool_pct"], -x["has_zone"]))
+    if not sorted_for_pick:
+        st.info("目前篩選條件下無符合產業。")
+        return
+
+    ind_labels = [
+        f"{x['industry']}（偏低以下 {x['cool_pct']:.1f}%｜偏高以上 {x['hot_pct']:.1f}%｜共 {x['has_zone']} 檔）"
+        for x in sorted_for_pick
+    ]
+    pick_idx = st.selectbox("選擇細分產業", range(len(sorted_for_pick)), format_func=lambda i: ind_labels[i], key="mkt_ind_pick")
+    sel_ind = sorted_for_pick[pick_idx]
+
+    tbl_rows = []
+    for code in sel_ind["stock_codes"]:
+        it = stocks.get(code)
+        if not it:
+            continue
+        tbl_rows.append(
+            {
+                "代碼": it["code"],
+                "名稱": it["name"],
+                "水位": it["price_zone"],
+                "河向(PE)": it["pe_river_dir"],
+                "股價": it["price"],
+                "PE潛在報酬%": it["pe_mos_pct"],
+                "機構EPS": it["inst_eps"],
+                "預估成長%": it["inst_growth_pct"],
+                "PEG": it["peg"],
+                "5Y殖利率%": it["avg_5y_yield_pct"],
+                "關注度": it["attention"],
+                "籌碼力道": it["chip_force"],
+                "千張大戶%": it["tdcc_1000_pct"],
+                "大戶4週差": it["tdcc_1000_chg_4w"],
+            }
+        )
+    st.dataframe(pd.DataFrame(tbl_rows), use_container_width=True, hide_index=True)
+
+    jump_opts = [f"{r['代碼']} {r['名稱']}（{r['水位']}）" for r in tbl_rows]
+    if jump_opts:
+        jc1, jc2 = st.columns([3, 1])
+        with jc1:
+            j_pick = st.selectbox("一鍵跳轉查看該股五線譜、追價安全圈與體質健檢", jump_opts, key="mkt_jump_pick")
+        with jc2:
+            st.write("")
+            st.write("")
+            if st.button("📈 切換到此標的", key="btn_mkt_jump", use_container_width=True, type="primary"):
+                p_code = j_pick.split(" ")[0]
+                st.session_state["symbol"] = p_code
+                st.rerun()
