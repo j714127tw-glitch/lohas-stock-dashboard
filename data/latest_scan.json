@@ -1,5 +1,5 @@
 {
-  "scan_time": "2026-12-21 15:54:45",
+  "scan_time": "2026-12-21 19:51:38",
   "universe_stats": {
     "etf_count": 257,
     "stock_count": 200,
@@ -638,14 +638,14 @@
       "resonance_tier": "A",
       "is_short_buy": false,
       "resonance_score": 5,
-      "health_score": 84.5,
+      "health_score": 82.7,
       "health_grade": "A",
       "health_critical_flags": 1,
       "health_warning_flags": 0,
       "health_emily_passed": 6,
       "health_track": "high_turnover",
       "health_pe_river_zone": "合理偏高區間",
-      "health_summary_tag": "🚨 A(84分)｜1紅旗"
+      "health_summary_tag": "🚨 A(83分)｜1紅旗"
     },
     {
       "code": "00962",
@@ -4174,14 +4174,14 @@
       "resonance_tier": "A",
       "is_short_buy": false,
       "resonance_score": 4,
-      "health_score": 91.8,
+      "health_score": 90.0,
       "health_grade": "A",
       "health_critical_flags": 0,
       "health_warning_flags": 0,
       "health_emily_passed": 7,
       "health_track": "standard",
       "health_pe_river_zone": "合理偏高區間",
-      "health_summary_tag": "🏥 A(92分)｜0紅旗"
+      "health_summary_tag": "🏥 A(90分)｜0紅旗"
     },
     {
       "code": "00752",
