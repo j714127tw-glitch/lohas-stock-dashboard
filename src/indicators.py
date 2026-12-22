@@ -621,3 +621,145 @@ def compute_best_signal_streak(
             break
 
     return True, streak, []
+
+
+def detect_ma_crossovers(
+    rows: List[dict],
+    x_key: str,
+    fast_key: str,
+    slow_key: str,
+) -> dict:
+    """偵測快線相對慢線的黃金交叉（突破）與死亡交叉（跌破）事件。"""
+    valid: List[Tuple[int, object, float, float]] = []
+    for idx, r in enumerate(rows):
+        fv = r.get(fast_key)
+        sv = r.get(slow_key)
+        if fv is None or sv is None:
+            continue
+        if pd.isna(fv) or pd.isna(sv):
+            continue
+        valid.append((len(valid), r.get(x_key), float(fv), float(sv)))
+
+    breakouts: List[dict] = []
+    breakdowns: List[dict] = []
+    all_events: List[dict] = []
+
+    for i in range(1, len(valid)):
+        _, _, prev_f, prev_s = valid[i - 1]
+        cur_pos, cur_x, cur_f, cur_s = valid[i]
+        if prev_f <= prev_s and cur_f > cur_s:
+            ev = {
+                "type": "breakout",
+                "x": cur_x,
+                "fast": round(cur_f, 3),
+                "slow": round(cur_s, 3),
+                "idx": cur_pos,
+            }
+            breakouts.append(ev)
+            all_events.append(ev)
+        elif prev_f >= prev_s and cur_f < cur_s:
+            ev = {
+                "type": "breakdown",
+                "x": cur_x,
+                "fast": round(cur_f, 3),
+                "slow": round(cur_s, 3),
+                "idx": cur_pos,
+            }
+            breakdowns.append(ev)
+            all_events.append(ev)
+
+    latest_event = None
+    if all_events and valid:
+        last_ev = all_events[-1]
+        last_pos = valid[-1][0]
+        latest_event = {
+            "type": last_ev["type"],
+            "x": last_ev["x"],
+            "fast": last_ev["fast"],
+            "slow": last_ev["slow"],
+            "periods_ago": last_pos - last_ev["idx"],
+        }
+
+    current_state = "unknown"
+    if valid:
+        _, _, last_f, last_s = valid[-1]
+        current_state = "above" if last_f >= last_s else "below"
+
+    return {
+        "breakouts": breakouts,
+        "breakdowns": breakdowns,
+        "latest_event": latest_event,
+        "current_state": current_state,
+    }
+
+
+def compute_weekly_ma60_cross(df_daily: pd.DataFrame) -> dict:
+    """由日線計算週線收盤價相對 60 週均線的位置與近期突破／跌破狀態（0 額外 API 消耗）。"""
+    empty = {
+        "ma60w_price": None,
+        "ma60w_above": None,
+        "ma60w_cross": "",
+        "ma60w_cross_date": "",
+        "ma60w_cross_weeks_ago": None,
+        "ma60w_last_cross_type": "",
+        "ma60w_cross_tag": "-",
+    }
+    if df_daily is None or df_daily.empty:
+        return empty
+
+    price_col = "RawClose" if "RawClose" in df_daily.columns else "Close"
+    if price_col not in df_daily.columns:
+        return empty
+
+    weekly_close = df_daily[price_col].dropna().resample("W-FRI").last().dropna()
+    if len(weekly_close) < 61:
+        return empty
+
+    ma60w = weekly_close.rolling(60).mean()
+    valid_ma = ma60w.dropna()
+    if len(valid_ma) < 2:
+        return empty
+
+    rows = [
+        {
+            "date": dt.strftime("%Y-%m-%d"),
+            "close": float(weekly_close.loc[dt]),
+            "ma60w": float(ma60w.loc[dt]) if not pd.isna(ma60w.loc[dt]) else None,
+        }
+        for dt in weekly_close.index
+    ]
+    cross = detect_ma_crossovers(rows, "date", "close", "ma60w")
+    ma60w_price = round(float(valid_ma.iloc[-1]), 2)
+    above = bool(cross["current_state"] == "above") if cross["current_state"] != "unknown" else None
+
+    latest = cross["latest_event"]
+    ma60w_cross = ""
+    cross_date = ""
+    weeks_ago: Optional[int] = None
+    last_type = ""
+    tag = "線上" if above is True else ("線下" if above is False else "-")
+
+    if latest is not None:
+        last_type = latest["type"]
+        cross_date = str(latest["x"])
+        weeks_ago = int(latest["periods_ago"])
+        if weeks_ago in (0, 1):
+            ma60w_cross = last_type
+            if weeks_ago == 0 and last_type == "breakout":
+                tag = "🔺本週突破60W"
+            elif weeks_ago == 0 and last_type == "breakdown":
+                tag = "🔻本週跌破60W"
+            elif weeks_ago == 1 and last_type == "breakout":
+                tag = "🔺近2週突破60W"
+            elif weeks_ago == 1 and last_type == "breakdown":
+                tag = "🔻近2週跌破60W"
+
+    return {
+        "ma60w_price": ma60w_price,
+        "ma60w_above": above,
+        "ma60w_cross": ma60w_cross,
+        "ma60w_cross_date": cross_date,
+        "ma60w_cross_weeks_ago": weeks_ago,
+        "ma60w_last_cross_type": last_type,
+        "ma60w_cross_tag": tag,
+    }

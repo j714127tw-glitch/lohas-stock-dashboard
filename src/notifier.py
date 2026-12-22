@@ -18,9 +18,10 @@ def _format_item_line(r: dict) -> str:
     ch_tag = "站回下緣" if r.get("channel_just_reclaimed") else f"通{r['channel_level']}"
     cat = r.get("category", "")
     tag_type = f"ETF・{cat}" if r["type"] == "ETF" and cat else ("ETF" if r["type"] == "ETF" else "權值股")
+    ma60_tag = f"｜{r['ma60w_cross_tag']}" if r.get("ma60w_cross") in ("breakout", "breakdown") and r.get("ma60w_cross_tag") else ""
     base_line = (
         f"• <b>{r['code']} {r['name']}</b> [{tag_type}] 現價 <code>{r['close']:.2f}</code>\n"
-        f"  3.5Y位階<b>{r['staff_35y_level']}</b>(R² {r['staff_35y_r2']:.2f})｜{ch_tag}｜{kd_str}"
+        f"  3.5Y位階<b>{r['staff_35y_level']}</b>(R² {r['staff_35y_r2']:.2f})｜{ch_tag}｜{kd_str}{ma60_tag}"
     )
     if r.get("type") == "STOCK" and r.get("health_grade"):
         track = r.get("health_track", "standard")
@@ -110,6 +111,43 @@ def build_telegram_messages(
             lines.append(_format_item_line(r))
         if len(short_buy_list) > max_items_per_section:
             lines.append(f"<i>...另有 {len(short_buy_list) - max_items_per_section} 檔</i>")
+        sections.append("\n".join(lines))
+
+    # 4. 本週剛突破／跌破 60 週均線（排除槓桿／債券類，不限 R² 與通道條件）
+    def _format_ma60_line(r: dict) -> str:
+        cat = r.get("category", "")
+        tag_type = f"ETF・{cat}" if r.get("type") == "ETF" and cat else ("ETF" if r.get("type") == "ETF" else "權值股")
+        ma60_val = f"{r['ma60w_price']:.2f}" if r.get("ma60w_price") is not None else "-"
+        line = (
+            f"• <b>{r['code']} {r['name']}</b> [{tag_type}] 現價 <code>{r['close']:.2f}</code> "
+            f"vs 60W <code>{ma60_val}</code>"
+        )
+        if r.get("type") == "STOCK" and r.get("health_grade"):
+            line += f"｜體質 {r['health_grade']}({r.get('health_score', 0):.0f}分)"
+        return line
+
+    ma60_pool = [
+        r for r in items
+        if r.get("category") not in EXCLUDED_TELEGRAM_CATEGORIES
+        and r.get("ma60w_cross_weeks_ago") == 0
+    ]
+    ma60_breakouts = [r for r in ma60_pool if r.get("ma60w_cross") == "breakout"]
+    ma60_breakdowns = [r for r in ma60_pool if r.get("ma60w_cross") == "breakdown"]
+
+    if ma60_breakouts:
+        lines = [f"🔺 <b>本週剛突破 60 週均線・中期轉多（{len(ma60_breakouts)} 檔）</b>"]
+        for r in ma60_breakouts[:max_items_per_section]:
+            lines.append(_format_ma60_line(r))
+        if len(ma60_breakouts) > max_items_per_section:
+            lines.append(f"<i>...另有 {len(ma60_breakouts) - max_items_per_section} 檔</i>")
+        sections.append("\n".join(lines))
+
+    if ma60_breakdowns:
+        lines = [f"🔻 <b>本週剛跌破 60 週均線・轉空警戒（{len(ma60_breakdowns)} 檔）</b>"]
+        for r in ma60_breakdowns[:max_items_per_section]:
+            lines.append(_format_ma60_line(r))
+        if len(ma60_breakdowns) > max_items_per_section:
+            lines.append(f"<i>...另有 {len(ma60_breakdowns) - max_items_per_section} 檔</i>")
         sections.append("\n".join(lines))
 
     footer = ""

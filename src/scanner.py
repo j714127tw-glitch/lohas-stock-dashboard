@@ -13,7 +13,7 @@ import pandas as pd
 import yfinance as yf
 
 from src.health.service import quick_health_summary
-from src.indicators import evaluate_resonance
+from src.indicators import compute_weekly_ma60_cross, evaluate_resonance
 from src.notifier import send_scan_report_telegram
 from src.universe import fetch_tw_universe
 
@@ -136,6 +136,7 @@ def run_batch_scan(
                     continue
 
                 res = evaluate_resonance(df)
+                ma60 = compute_weekly_ma60_cross(df)
                 s35 = res.staff_35y
                 s1 = res.staff_1y
                 s05 = res.staff_05y
@@ -180,6 +181,7 @@ def run_batch_scan(
                         "resonance_tier": res.resonance_tier,
                         "is_short_buy": is_short_buy,
                         "resonance_score": res.resonance_score,
+                        **ma60,
                     }
                 )
             except Exception:
@@ -210,6 +212,8 @@ def run_batch_scan(
         "resonant_count": sum(1 for r in results if r["is_resonant"]),
         "low_zone_count": sum(1 for r in results if r["staff_35y_pos_slope"] and r["staff_35y_level"] in (1, 2)),
         "short_buy_count": sum(1 for r in results if r["is_short_buy"]),
+        "ma60w_breakout_count": sum(1 for r in results if r.get("ma60w_cross") == "breakout"),
+        "ma60w_breakdown_count": sum(1 for r in results if r.get("ma60w_cross") == "breakdown"),
         "health_enriched_count": health_enriched_count,
         "items": results,
     }
