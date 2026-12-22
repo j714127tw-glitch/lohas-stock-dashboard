@@ -123,6 +123,42 @@ st.markdown(
         font-weight: 600;
         font-size: 0.85rem;
     }
+    /* 第二層巢狀子頁籤（個股體質 7 個子頁籤）獨立底色區隔，避免與上方主頁籤誤按 */
+    div[data-testid="stTabs"] div[data-testid="stTabs"] div[role="tablist"] {
+        background-color: #eef4ff;
+        border: 1px solid #bfdbfe;
+        border-radius: 10px;
+        padding: 6px 8px;
+        gap: 6px;
+        flex-wrap: wrap;
+    }
+    div[data-testid="stTabs"] div[data-testid="stTabs"] button[role="tab"] {
+        background-color: #ffffff;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        padding: 5px 12px;
+        color: #1e293b;
+        font-size: 0.88rem;
+        font-weight: 500;
+        transition: all 0.15s ease;
+    }
+    div[data-testid="stTabs"] div[data-testid="stTabs"] button[role="tab"]:hover {
+        background-color: #dbeafe;
+        border-color: #93c5fd;
+        color: #1d4ed8;
+    }
+    div[data-testid="stTabs"] div[data-testid="stTabs"] button[role="tab"][aria-selected="true"] {
+        background-color: #2563eb;
+        border-color: #1d4ed8;
+        color: #ffffff;
+        font-weight: 700;
+    }
+    div[data-testid="stTabs"] div[data-testid="stTabs"] button[role="tab"][aria-selected="true"] p {
+        color: #ffffff !important;
+    }
+    div[data-testid="stTabs"] div[data-testid="stTabs"] div[data-baseweb="tab-highlight"] {
+        display: none;
+    }
     </style>
     """,
     unsafe_allow_html=True,
@@ -771,14 +807,14 @@ with h_col2:
 st.divider()
 
 # --- 六個主要分頁 ---
-tab_overview, tab_market, tab_health, tab_batch, tab_backtest, tab_scan = st.tabs(
+tab_overview, tab_scan, tab_market, tab_health, tab_batch, tab_backtest = st.tabs(
     [
         "📊 指標總覽與圖表",
+        "📡 每日掃描清單（ETF + 前200大）",
         "🌡️ 市場水位與產業冷熱",
         "🏥 個股體質與追價安全圈",
         "🔎 多股體質批次與同業橫比",
         "🧪 策略回測系統（無未來函數）",
-        "📡 每日掃描清單（ETF + 前200大）",
     ]
 )
 
@@ -1168,11 +1204,14 @@ with tab_scan:
         scan_data = json.loads(Path(LATEST_SCAN_PATH).read_text(encoding="utf-8"))
         scan_items = scan_data.get("items", [])
 
-        sm1, sm2, sm3, sm4 = st.columns(4)
+        bo_cnt = int(scan_data.get("ma60w_breakout_count", sum(1 for x in scan_items if x.get("ma60w_cross") == "breakout")))
+        bd_cnt = int(scan_data.get("ma60w_breakdown_count", sum(1 for x in scan_items if x.get("ma60w_cross") == "breakdown")))
+        sm1, sm2, sm3, sm4, sm5 = st.columns(5)
         sm1.metric("最後掃描時間", scan_data.get("scan_time", "-").split(" ")[0], delta=scan_data.get("scan_time", "-").split(" ")[-1])
         sm2.metric("有效評估檔數", f"{scan_data.get('evaluated_count', 0)} 檔")
         sm3.metric("🏆/🔥 S+A 嚴選共振", f"{sum(1 for x in scan_items if x.get('resonance_tier') in ('S', 'A'))} 檔")
         sm4.metric("⚡ 短天期正斜率位階1", f"{scan_data.get('short_buy_count', 0)} 檔")
+        sm5.metric("60W線突破 / 跌破", f"🔺{bo_cnt} / 🔻{bd_cnt}", "近 2 週交叉")
 
         f_col1, f_col2, f_col3, f_col4 = st.columns([1.0, 1.3, 1.6, 1.1])
         with f_col1:
@@ -1200,6 +1239,8 @@ with tab_scan:
                     "🏆 S 級：全週期正斜率共振",
                     "🔥 A 級：長多缺角（3.5Y正 + 週K<25）",
                     "⚡ 短天期(0.5Y/1Y)正斜率位階 1",
+                    "🔺 近2週突破 60 週均線（中期轉多）",
+                    "🔻 近2週跌破 60 週均線（中期轉空）",
                     "💎 3.5Y 正斜率且位階 1 或 2",
                     "📋 顯示全部掃描結果",
                 ],
@@ -1208,6 +1249,7 @@ with tab_scan:
         with f_col4:
             min_r2 = st.slider("3.5Y 最小 R² 門檻", 0.0, 0.9, 0.70, 0.05)
 
+        is_ma60_filter = sig_filter.startswith("🔺") or sig_filter.startswith("🔻")
         filtered = []
         for it in scan_items:
             if type_filter == "僅 ETF" and it.get("type") != "ETF":
@@ -1222,7 +1264,7 @@ with tab_scan:
             elif cat_filter != "全部類別" and cat != cat_filter:
                 continue
 
-            if it.get("staff_35y_r2", 0) < min_r2:
+            if not is_ma60_filter and it.get("staff_35y_r2", 0) < min_r2:
                 continue
 
             tier = it.get("resonance_tier", "")
@@ -1235,13 +1277,18 @@ with tab_scan:
                 continue
             elif sig_filter.startswith("⚡") and not it.get("is_short_buy"):
                 continue
+            elif sig_filter.startswith("🔺") and it.get("ma60w_cross") != "breakout":
+                continue
+            elif sig_filter.startswith("🔻") and it.get("ma60w_cross") != "breakdown":
+                continue
             elif sig_filter.startswith("💎") and not (
                 it.get("staff_35y_pos_slope") and it.get("staff_35y_level") in (1, 2)
             ):
                 continue
             filtered.append(it)
 
-        st.caption(f"符合條件共 **{len(filtered)}** 檔")
+        r2_note = "（60W 交叉篩選不受 R² 門檻限制）" if is_ma60_filter else ""
+        st.caption(f"符合條件共 **{len(filtered)}** 檔{r2_note}")
         if filtered:
             tier_display = {"S": "🏆 S級", "A": "🔥 A級", "": "-"}
             df_show = pd.DataFrame(
@@ -1258,6 +1305,7 @@ with tab_scan:
                         "0.5Y斜率": "🟢 正" if x.get("staff_05y_pos_slope") else "🔴 負",
                         "樂活通道": f"位階 {x['channel_level']}" + (" (剛站回)" if x.get("channel_just_reclaimed") else ""),
                         "週K/D": f"{x['week_k']:.1f} / {x['week_d']:.1f}",
+                        "60W均線": x.get("ma60w_cross_tag", "-"),
                         "共振分級": tier_display.get(x.get("resonance_tier", ""), "-"),
                         "評分": f"{x['resonance_score']}/5",
                         "體質排雷": x.get("health_summary_tag", "-") if x.get("type") == "STOCK" else "ETF",
