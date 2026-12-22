@@ -16,6 +16,12 @@ from typing import Any
 import requests
 
 from src.health.config import DATA_DIR
+from src.health.eps_revision import (
+    INST_EPS_HISTORY_PATH,
+    import_inst_history_from_files,
+    merge_snapshot_into_history,
+    seed_inst_history_from_workbench_db,
+)
 
 GDRIVE_FOLDER_URL = "https://drive.google.com/drive/folders/1-5xjbQ9Agl64D6onqxLkDVwtA79UUUjB"
 DEFAULT_LATEST_LIST_FILE_ID = "1dfGT2gz433dQ_A5mO1gluP7S8ig38NQ7"
@@ -356,15 +362,64 @@ def sync_from_gdrive(path: Path = SLIM_SNAPSHOT_PATH, file_id: str | None = None
     raw_bytes, used_id = download_stockman_csv_bytes(file_id=file_id)
     snapshot = parse_stockman_csv_bytes(raw_bytes, source_label=f"gdrive:{used_id}")
     save_slim_snapshot(snapshot, path=path)
+    if path == SLIM_SNAPSHOT_PATH:
+        merge_snapshot_into_history(snapshot, path=INST_EPS_HISTORY_PATH)
     return snapshot
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="同步阿勳 `最新名單.csv` 並產出精簡快照 JSON")
+    parser = argparse.ArgumentParser(description="同步阿勳 `最新名單.csv` 並產出精簡快照與機構 EPS 歷史 JSON")
     parser.add_argument("--from-local", type=str, default="", help="從本機 CSV 路徑解析（測試用）")
     parser.add_argument("--file-id", type=str, default="", help="指定 Google Drive File ID")
     parser.add_argument("--out", type=str, default=str(SLIM_SNAPSHOT_PATH), help="輸出 JSON 路徑")
+    parser.add_argument("--import-history", type=str, default="", help="批次匯入歷史 CSV/ZIP/資料夾至 inst_eps_history.json")
+    parser.add_argument("--seed-workbench-db", type=str, default="", help="自 tw-stock-workbench 的 workbench.db 匯入機構 EPS 歷史")
     args = parser.parse_args()
+
+    if args.seed_workbench_db:
+        res = seed_inst_history_from_workbench_db(args.seed_workbench_db, out_path=INST_EPS_HISTORY_PATH)
+        cur_snap = load_slim_snapshot(Path(args.out))
+        if cur_snap:
+            hist = merge_snapshot_into_history(cur_snap, path=INST_EPS_HISTORY_PATH)
+            res["merged_snapshot_date"] = cur_snap.get("data_date", "")
+            res["total_dates"] = len(hist.get("dates", []))
+            res["last_date"] = hist["dates"][-1] if hist.get("dates") else res["last_date"]
+        size_kb = INST_EPS_HISTORY_PATH.stat().st_size / 1024.0
+        print(
+            f"種子匯入完成 | 來源 {res['source_rows']} 筆 | 涵蓋 {res['total_dates']} 日 "
+            f"({res['first_date']} ~ {res['last_date']}) | 共 {res['stocks_count']} 檔 | "
+            f"輸出 {INST_EPS_HISTORY_PATH} ({size_kb:.1f} KB)"
+        )
+        return
+
+    if args.import_history:
+        target = Path(args.import_history)
+        if not target.exists():
+            raise FileNotFoundError(f"找不到路徑：{target}")
+        blobs: list[tuple[str, bytes]] = []
+        if target.is_dir():
+            for fp in sorted(target.rglob("*")):
+                if fp.is_file() and fp.suffix.lower() in (".csv", ".zip"):
+                    blobs.append((fp.name, fp.read_bytes()))
+        else:
+            blobs.append((target.name, target.read_bytes()))
+        res = import_inst_history_from_files(blobs, path=INST_EPS_HISTORY_PATH)
+        # 若匯入檔案有比現有精簡快照更新的日期，同步更新快照
+        cur_snap = load_slim_snapshot(Path(args.out))
+        cur_date = (cur_snap.get("data_date") or "").replace("/", "-") if cur_snap else ""
+        if len(cur_date) == 8 and cur_date.isdigit():
+            cur_date = f"{cur_date[:4]}-{cur_date[4:6]}-{cur_date[6:8]}"
+        if res.get("newest_csv_bytes") and res.get("newest_date") and res["newest_date"] > cur_date:
+            new_snap = parse_stockman_csv_bytes(res["newest_csv_bytes"], source_label=f"history:{res['newest_csv_name']}")
+            save_slim_snapshot(new_snap, path=Path(args.out))
+            print(f"已順便更新精簡快照至最新日期 {res['newest_date']}")
+        size_kb = INST_EPS_HISTORY_PATH.stat().st_size / 1024.0
+        print(
+            f"歷史補齊完成 | 處理 {res['files_processed']} 檔 | 新增 {res['dates_added']} 日 | "
+            f"累計 {res['total_dates']} 日 ({res['first_date']} ~ {res['last_date']}) | "
+            f"輸出 {INST_EPS_HISTORY_PATH} ({size_kb:.1f} KB)"
+        )
+        return
 
     out_path = Path(args.out)
     t0 = time.time()
@@ -372,6 +427,8 @@ def main() -> None:
         raw = Path(args.from_local).read_bytes()
         snap = parse_stockman_csv_bytes(raw, source_label=f"local:{Path(args.from_local).name}")
         save_slim_snapshot(snap, path=out_path)
+        if out_path == SLIM_SNAPSHOT_PATH:
+            merge_snapshot_into_history(snap, path=INST_EPS_HISTORY_PATH)
     else:
         snap = sync_from_gdrive(path=out_path, file_id=args.file_id or None)
 

@@ -191,6 +191,7 @@ class ValuationResult(BaseModel):
     pb_multiples: dict[str, float | None] = Field(default_factory=dict)
     pb_river_series: list[RiverBandPoint] = Field(default_factory=list)
     five_year_model: dict[str, Any] = Field(default_factory=dict)
+    forward_eps_model: dict[str, Any] = Field(default_factory=dict)
 
 
 class AnalyzeResponse(BaseModel):

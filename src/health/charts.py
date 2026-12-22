@@ -360,3 +360,144 @@ def industry_heat_chart(industries: list[dict[str, Any]], mode: str = "cool") ->
         margin=dict(l=16, r=32, t=50, b=30),
     )
     return fig
+
+
+def forward_eps_bar_chart(
+    series: list[dict[str, Any]],
+    inst_eps_latest: float | None = None,
+    title: str = "自估月度前瞻 EPS 條狀圖（近 36 個月）vs 月底股價",
+) -> go.Figure:
+    """雙軸圖：左軸為今年／明年自估 EPS 條狀圖（可疊加機構最新預估虛線），右軸為月底收盤價。"""
+    yms = [p["ym"] for p in series]
+    eps_this = [p.get("est_eps") for p in series]
+    eps_next = [p.get("est_next_eps") for p in series]
+    closes = [p.get("close") for p in series]
+
+    fig = make_subplots(specs=[[{"secondary_y": True}]])
+    fig.add_trace(
+        go.Bar(x=yms, y=eps_this, name="今年自估 EPS", marker_color="#3b82f6", opacity=0.88),
+        secondary_y=False,
+    )
+    fig.add_trace(
+        go.Bar(x=yms, y=eps_next, name="明年自估 EPS", marker_color="#10b981", opacity=0.82),
+        secondary_y=False,
+    )
+    if inst_eps_latest is not None and inst_eps_latest > 0:
+        fig.add_hline(
+            y=inst_eps_latest,
+            line_dash="dash",
+            line_color="#dc2626",
+            annotation_text=f"機構最新 EPS {inst_eps_latest:.2f}",
+            annotation_position="top left",
+            secondary_y=False,
+        )
+    fig.add_trace(
+        go.Scatter(
+            x=yms,
+            y=closes,
+            name="月底收盤價",
+            mode="lines+markers",
+            line=dict(color="#0f172a", width=2.2),
+            marker=dict(size=4),
+        ),
+        secondary_y=True,
+    )
+    fig.update_layout(
+        title=title,
+        barmode="group",
+        height=390,
+        hovermode="x unified",
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
+        margin=dict(l=30, r=30, t=65, b=30),
+    )
+    fig.update_yaxes(title_text="EPS (元)", secondary_y=False)
+    fig.update_yaxes(title_text="股價 (元)", secondary_y=True)
+    return fig
+
+
+def inst_eps_history_chart(
+    daily_points: list[dict[str, Any]],
+    prices_df: Any = None,
+    title: str = "機構預估 EPS 歷史修訂軌跡 vs 收盤價",
+) -> go.Figure:
+    """雙軸圖：左軸為機構預估 EPS 條狀圖（上修綠／下修紅／持平藍灰），右軸為收盤價折線。"""
+    dates = [p["date"] for p in daily_points]
+    eps_vals = [p["inst_eps"] for p in daily_points]
+    counts = [p.get("inst_count") for p in daily_points]
+
+    colors: list[str] = []
+    for i, val in enumerate(eps_vals):
+        if i == 0:
+            colors.append("#64748b")
+        elif val > eps_vals[i - 1]:
+            colors.append("#16a34a")
+        elif val < eps_vals[i - 1]:
+            colors.append("#dc2626")
+        else:
+            colors.append("#64748b")
+
+    hover_texts = [
+        f"日期：{d}<br>機構預估 EPS：{e:.2f} 元<br>預估家數：{c if c is not None else '-'}"
+        for d, e, c in zip(dates, eps_vals, counts)
+    ]
+
+    fig = make_subplots(specs=[[{"secondary_y": True}]])
+    fig.add_trace(
+        go.Bar(
+            x=dates,
+            y=eps_vals,
+            name="機構預估 EPS",
+            marker_color=colors,
+            hovertext=hover_texts,
+            hovertemplate="%{hovertext}<extra></extra>",
+        ),
+        secondary_y=False,
+    )
+
+    if prices_df is not None and len(dates) > 0:
+        try:
+            import pandas as pd
+
+            pdf = prices_df.copy()
+            price_col = "RawClose" if "RawClose" in pdf.columns else ("Close" if "Close" in pdf.columns else ("close" if "close" in pdf.columns else None))
+            if price_col is not None:
+                if "date" in pdf.columns:
+                    idx_dates = pd.to_datetime(pdf["date"]).dt.strftime("%Y-%m-%d")
+                else:
+                    idx_dates = pd.to_datetime(pdf.index).strftime("%Y-%m-%d")
+                price_map = {str(d): float(c) for d, c in zip(idx_dates, pdf[price_col]) if pd.notna(c)}
+                aligned_closes = [price_map.get(d) for d in dates]
+                if any(v is not None for v in aligned_closes):
+                    fig.add_trace(
+                        go.Scatter(
+                            x=dates,
+                            y=aligned_closes,
+                            name="收盤價",
+                            mode="lines+markers",
+                            connectgaps=True,
+                            line=dict(color="#0f172a", width=2.2),
+                            marker=dict(size=4),
+                        ),
+                        secondary_y=True,
+                    )
+        except Exception:
+            pass
+
+    # 若 EPS 變化集中於窄區間，調整 Y 軸範圍讓上修/下修差異一目了然
+    valid_e = [e for e in eps_vals if e is not None]
+    if valid_e:
+        emin, emax = min(valid_e), max(valid_e)
+        pad = max((emax - emin) * 0.4, abs(emax) * 0.05, 0.5)
+        low_y = max(0.0, emin - pad) if emin >= 0 else (emin - pad)
+        fig.update_yaxes(range=[low_y, emax + pad], secondary_y=False)
+
+    fig.update_layout(
+        title=title,
+        height=390,
+        hovermode="x unified",
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
+        margin=dict(l=30, r=30, t=65, b=30),
+    )
+    fig.update_yaxes(title_text="機構預估 EPS (元)", secondary_y=False)
+    fig.update_yaxes(title_text="收盤價 (元)", secondary_y=True)
+    return fig

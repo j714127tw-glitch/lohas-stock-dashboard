@@ -5,7 +5,9 @@ from typing import Any
 import pandas as pd
 
 from src.health.config import LARGE_CAP_PRESETS
+from src.health.eps_revision import compute_forward_eps_series_from_norm
 from src.health.schemas import Layer0Profile, RiverBandPoint, ValuationMethodRow, ValuationResult
+from src.health.stockman_sync import get_stockman_entry
 
 
 def _rnd(v: float | None, d: int = 2) -> float | None:
@@ -356,6 +358,18 @@ def compute_valuation(
             }
         )
 
+    forward_eps_model: dict[str, Any] = {}
+    try:
+        sm_entry = get_stockman_entry(profile.stock_id)
+        inst_eps_val = sm_entry.get("inst_eps") if sm_entry else None
+        forward_eps_model = compute_forward_eps_series_from_norm(
+            norm,
+            months_limit=36,
+            inst_est_eps=inst_eps_val,
+        )
+    except Exception:
+        forward_eps_model = {}
+
     return ValuationResult(
         current_price=_rnd(price, 2),
         ttm_eps=_rnd(ttm_eps, 2),
@@ -382,4 +396,5 @@ def compute_valuation(
         pb_multiples=pb_mults,
         pb_river_series=pb_series,
         five_year_model=five_year_model,
+        forward_eps_model=forward_eps_model,
     )

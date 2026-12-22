@@ -11,7 +11,9 @@ from src.health.charts import (
     cashflow_chart,
     ccc_chart,
     dupont_chart,
+    forward_eps_bar_chart,
     industry_heat_chart,
+    inst_eps_history_chart,
     market_water_level_chart,
     monthly_revenue_chart,
     peer_dupont_comparison_chart,
@@ -33,6 +35,11 @@ from src.health.database import (
     upsert_buy_plan,
     upsert_qualitative_note,
     upsert_watchlist,
+)
+from src.health.eps_revision import (
+    compute_inst_revision_signal,
+    evaluate_safe_circle_guardrails,
+    expand_stock_inst_history,
 )
 from src.health.service import analyze_stock, batch_scan_health, has_cached_health
 from src.health.stockman_sync import (
@@ -409,7 +416,91 @@ def render_health_tab(
             else:
                 st.info("淨值資料不足，無法繪製股價淨值比河流圖。")
 
-        st.markdown("#### 3. 🎯 追價安全圈（今年 ＋ 看 0～5 年後・未折現）")
+        st.markdown("#### 3. 📊 雙軌預估 EPS 條狀圖與見頂轉折預警（0 額外 API 額度）")
+        st.caption("左圖以既有月營收＋季報即時推估近 36 個月今／明年 EPS（Hermit 三層混合法）；右圖追蹤阿勳 `最新名單.csv` 每日機構預估 EPS 歷史，偵測「由上修轉下修／見頂反轉」訊號。")
+
+        fwd_model = val.get("forward_eps_model") or {}
+        fwd_series = fwd_model.get("series") or []
+        fwd_rev = fwd_model.get("revision") or {}
+        fwd_gauge = fwd_model.get("gauge")
+        fwd_gauge_inst = fwd_model.get("gauge_inst")
+        norm_eps_3y = fwd_model.get("normal_eps_3y_median")
+        norm_eps_5y = fwd_model.get("normal_eps_5y_median")
+
+        inst_daily_pts = expand_stock_inst_history(sid)
+        inst_sig = compute_inst_revision_signal(
+            inst_daily_pts,
+            latest_snapshot_eps=(sm.get("inst_eps") if sm else None),
+            latest_snapshot_date=(sm.get("date") if sm else None),
+            latest_snapshot_count=(sm.get("inst_count") if sm else None),
+        )
+
+        # 頂部機構修訂轉折燈號
+        sig_msg = f"**機構預估修訂燈號：{inst_sig['status']}**｜{inst_sig['detail']}"
+        if inst_sig["severity"] == "danger":
+            st.error(f"🔴 {sig_msg}")
+        elif inst_sig["severity"] == "warning":
+            st.warning(f"🟡 {sig_msg}")
+        elif inst_sig["severity"] == "success":
+            st.success(f"🟢 {sig_msg}")
+        else:
+            st.info(f"🔵 {sig_msg}")
+
+        em1, em2, em3, em4 = st.columns(4)
+        em1.metric(
+            "機構最新預估 EPS",
+            f"{inst_sig['latest_eps']:.2f} 元" if inst_sig.get("latest_eps") is not None else "-",
+            f"{inst_sig.get('latest_count') or 0} 家｜{inst_sig.get('latest_date') or '-'}",
+        )
+        dd_pk = inst_sig.get("drawdown_from_peak_pct")
+        em2.metric(
+            "距波段高點變化",
+            f"{dd_pk:+.2f}%" if dd_pk is not None else "-",
+            f"高點 {inst_sig['peak_eps']:.2f} ({inst_sig['peak_date']})" if inst_sig.get("peak_eps") is not None else "無資料",
+        )
+        em3.metric(
+            "自估今年 EPS (3M修訂)",
+            f"{fwd_series[-1]['est_eps']:.2f} 元" if (fwd_series and fwd_series[-1].get("est_eps") is not None) else "-",
+            f"{fwd_rev.get('this_dir', '持平')} {fwd_rev['this_pct']:+.2f}%" if fwd_rev.get("this_pct") is not None else fwd_rev.get("this_dir", "持平"),
+        )
+        next_pe_note = ""
+        if fwd_gauge_inst:
+            next_pe_note = f"機構前瞻PE {fwd_gauge_inst['current_pe']}x ({fwd_gauge_inst['label']})"
+        elif fwd_gauge:
+            next_pe_note = f"自估前瞻PE {fwd_gauge['current_pe']}x ({fwd_gauge['label']})"
+        em4.metric(
+            "自估明年 EPS (3M修訂)",
+            f"{fwd_series[-1]['est_next_eps']:.2f} 元" if (fwd_series and fwd_series[-1].get("est_next_eps") is not None) else "-",
+            (f"{fwd_rev.get('next_dir', '持平')} {fwd_rev['next_pct']:+.2f}%｜" if fwd_rev.get("next_pct") is not None else "") + next_pe_note,
+        )
+        if fwd_rev.get("next_decline"):
+            st.warning(f"⚠️ **自估模型提醒**：明年自估 EPS 相較今年呈現下滑（`{fwd_rev.get('next_growth_pct', 0):+.2f}%`），請留意獲利成長放緩風險。")
+
+        ec1, ec2 = st.columns(2)
+        with ec1:
+            if fwd_series:
+                st.plotly_chart(
+                    forward_eps_bar_chart(
+                        fwd_series,
+                        inst_eps_latest=inst_sig.get("latest_eps"),
+                    ),
+                    use_container_width=True,
+                )
+            else:
+                st.info("月營收或季報歷史資料不足，暫無法繪製自估前瞻 EPS 條狀圖。")
+        with ec2:
+            if inst_sig.get("points"):
+                st.plotly_chart(
+                    inst_eps_history_chart(
+                        inst_sig["points"],
+                        prices_df=df_daily,
+                    ),
+                    use_container_width=True,
+                )
+            else:
+                st.info("尚無此標的的機構預估 EPS 歷史紀錄，可於左側邊欄同步或批次上傳歷史最新名單。")
+
+        st.markdown("#### 4. 🎯 追價安全圈（今年 ＋ 看 0～5 年後・未折現）")
         st.caption("公式：`目標價 = 預估 EPS × 本益比倍數（安全/合理/觀望） × (1 + 每年成長率)^幾年後`｜若將 EPS 改填 **FactSet 2028 中位數**，建議「幾年後」設 0 避免重複複利。")
 
         # 參考指標標尺列（優先取最新名單精簡快照）
@@ -425,21 +516,82 @@ def render_health_tab(
         factset_q = quote(f"{display_name} {sid} 機構預估 {next_yr} EPS 中位數 FactSet")
         cagr_kw_base = (sm.get("industry") if sm and sm.get("industry") else prof.get("industry_category", ""))
         cagr_q = quote(f"{cagr_kw_base} {display_name} CAGR growth 2026 2030 Gartner IDC")
-        st.markdown(
-            f"🔍 **外部查證捷徑**："
-            f"[查 {display_name} {next_yr} FactSet EPS 中位數](https://www.google.com/search?q={factset_q}) ｜ "
-            f"[查國外細分產業未來 5 年 CAGR 市調](https://www.google.com/search?q={cagr_q})"
-        )
 
-        # 自動帶入預設值
-        default_inst_eps = float((sm.get("inst_eps") if sm else None) or val.get("ttm_eps") or 0.0)
+        base_inst_eps = (sm.get("inst_eps") if sm else None) or inst_sig.get("latest_eps")
+
+        # 防呆 1：FactSet 後年（如 2028）EPS 檢核欄
+        fc1, fc2 = st.columns([1.7, 1.3])
+        with fc1:
+            st.markdown(
+                f"🔍 **外部查證捷徑**："
+                f"[查 {display_name} {next_yr} FactSet EPS 中位數](https://www.google.com/search?q={factset_q}) ｜ "
+                f"[查國外細分產業未來 5 年 CAGR 市調](https://www.google.com/search?q={cagr_q})"
+            )
+            st.caption("實戰提示（阿勳直播）：查得後年 FactSet 中位數後填入右側欄位，系統將自動比對是否低於未來 1 年預估 EPS（高峰已過警訊）。")
+        with fc2:
+            factset_future_eps = st.number_input(
+                f"FactSet {next_yr} EPS 中位數（選填，檢核高峰）",
+                min_value=0.0,
+                value=0.0,
+                step=0.1,
+                format="%.2f",
+                key=f"sc_fs_{sid}",
+            )
+
+        # 防呆 3：景氣循環股辨識與常態 EPS 快捷切換
+        auto_cyc = bool(
+            prof.get("is_cyclical")
+            or ("淨值" in (sm.get("recommended_method") or "") if sm else False)
+            or ("PB" in (sm.get("recommended_method") or "").upper() if sm else False)
+            or (not val["pe_river_series"])
+        )
+        cyc_c1, cyc_c2 = st.columns([1.2, 2.2])
+        with cyc_c1:
+            treat_as_cyclical = st.checkbox(
+                "🔄 以景氣循環股檢視（改用常態 EPS 校正）",
+                value=auto_cyc,
+                key=f"sc_cyc_{sid}",
+            )
+        with cyc_c2:
+            eps_src_opts = ["機構預估 EPS", "近3年常態中位數", "近5年常態中位數", "手動 / FactSet"]
+            default_src_idx = 1 if (treat_as_cyclical and norm_eps_3y is not None) else 0
+            eps_src_mode = st.radio(
+                "安全圈基準 EPS 來源",
+                eps_src_opts,
+                index=default_src_idx,
+                horizontal=True,
+                key=f"sc_eps_mode_{sid}",
+            )
+
+        if treat_as_cyclical:
+            st.info(
+                f"🧭 **景氣循環股防呆提醒**：高景氣期低本益比容易造成估值陷阱，建議優先參考上方 **股價淨值比 (PB) 河流圖**"
+                f"（目前位階：**{val['pb_river_zone']}**），並改用常態 EPS（近 3 年中位數 `{norm_eps_3y if norm_eps_3y is not None else '-'}` 元／近 5 年中位數 `{norm_eps_5y if norm_eps_5y is not None else '-'}` 元）試算安全價。"
+            )
+
+        # 自動帶入預設值（key 包含 eps_src_mode 確保切換時即時刷新）
+        if eps_src_mode == "近3年常態中位數" and norm_eps_3y is not None:
+            selected_eps_default = float(norm_eps_3y)
+        elif eps_src_mode == "近5年常態中位數" and norm_eps_5y is not None:
+            selected_eps_default = float(norm_eps_5y)
+        elif eps_src_mode == "手動 / FactSet" and factset_future_eps > 0:
+            selected_eps_default = float(factset_future_eps)
+        else:
+            selected_eps_default = float((sm.get("inst_eps") if sm else None) or val.get("ttm_eps") or 0.0)
+
         default_pe_safe = float((sm.get("pe_p25") if sm else None) or val["pe_multiples"].get("p25") or 12.0)
         default_pe_mid = float((sm.get("pe_p50") if sm else None) or val["pe_multiples"].get("p50") or val.get("current_pe") or 15.0)
         default_pe_watch = float((sm.get("pe_p75") if sm else None) or val["pe_multiples"].get("p75") or 20.0)
 
         sc_a1, sc_a2, sc_a3, sc_a4 = st.columns([1.4, 1, 1, 1])
         with sc_a1:
-            sim_eps = st.number_input("預估 EPS（預設機構預估，可改貼 FactSet）", value=default_inst_eps, step=0.1, format="%.2f", key=f"sc_eps_{sid}")
+            sim_eps = st.number_input(
+                f"套用預估 EPS（{eps_src_mode}）",
+                value=selected_eps_default,
+                step=0.1,
+                format="%.2f",
+                key=f"sc_eps_{sid}_{eps_src_mode}",
+            )
         with sc_a2:
             sim_pe_safe = st.number_input("安全倍數 (P25)", value=default_pe_safe, min_value=1.0, max_value=150.0, step=0.5, key=f"sc_pe25_{sid}")
         with sc_a3:
@@ -480,6 +632,31 @@ def render_health_tab(
             s3.metric(f"{lbl_prefix} 觀望價", f"{tri['watch']:,.2f} 元")
             mos_mid = ((tri["reasonable"] - cur_price) / cur_price * 100.0) if (cur_price and cur_price > 0) else None
             s4.metric("合理價潛在空間", f"{mos_mid:+.1f}%" if mos_mid is not None else "-", "✅ ≥80% 達標" if (mos_mid is not None and mos_mid >= 80) else "")
+
+            # 執行追價安全圈三大防呆綜合判定
+            guard = evaluate_safe_circle_guardrails(
+                current_price=cur_price,
+                safe_price=tri["safe"],
+                base_inst_eps=base_inst_eps,
+                factset_future_eps=(factset_future_eps if factset_future_eps > 0 else None),
+                ma60w_price=gov.get("ma60w_price"),
+                tdcc_down_4w=bool(sm.get("tdcc_down_4w")) if sm else False,
+                major_20d=(sm.get("major_20d") if sm else None),
+                chip_force=(sm.get("chip_force") if sm else None),
+                is_cyclical=treat_as_cyclical,
+                recommended_method=(sm.get("recommended_method") if sm else None),
+                has_pe_river=bool(val["pe_river_series"]),
+            )
+            if guard["peak_passed"] is True:
+                st.error(f"🚨 **高峰已過／獲利轉衰警訊**：{guard['peak_message']}")
+            elif guard["peak_passed"] is False:
+                st.success(f"✅ **成長延續確認**：{guard['peak_message']}")
+
+            if guard["falling_knife_alert"]:
+                st.warning(
+                    "⚠️ **價值浮現但左側防接刀提醒**：目前股價雖低於試算安全價，但以下條件尚未轉強，建議設觀察價等待或分批佈局：\n- "
+                    + "\n- ".join(guard["falling_knife_reasons"])
+                )
 
             # 保守 / 基準 / 樂觀 敏感度對照表（模糊的正確）
             if sim_years > 0:
