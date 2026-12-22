@@ -16,6 +16,12 @@ from src.data_fetcher import fetch_stock_history, search_tw_stocks
 from src.health.config import DB_PATH, STYLE_WEIGHTS
 from src.health.data_fetcher import resolve_finmind_token
 from src.health.database import get_setting, init_db, set_setting
+from src.health.eps_revision import (
+    INST_EPS_HISTORY_PATH,
+    import_inst_history_from_files,
+    load_inst_eps_history,
+    merge_snapshot_into_history,
+)
 from src.health.stockman_sync import (
     load_slim_snapshot,
     parse_stockman_csv_bytes,
@@ -524,11 +530,18 @@ with st.sidebar:
     else:
         st.caption("🟡 尚未載入精簡快照，請點下方同步。")
 
+    eps_hist = load_inst_eps_history()
+    h_dates = eps_hist.get("dates") or []
+    if h_dates:
+        st.caption(f"📊 機構 EPS 歷史：**{len(h_dates)}** 交易日（`{h_dates[0]}` ~ `{h_dates[-1]}`）")
+    else:
+        st.caption("📊 機構 EPS 歷史：尚未建立（同步或上傳後自動累積）")
+
     if st.button("🔄 立即從雲端同步最新名單", use_container_width=True):
         with st.spinner("正在從 Google Drive 下載並精簡壓縮（約 3~8 秒）..."):
             try:
                 sync_from_gdrive()
-                st.success("精簡快照已更新！")
+                st.success("精簡快照與機構 EPS 歷史已更新！")
                 st.rerun()
             except Exception as exc:
                 st.error(f"雲端同步失敗：{exc}")
@@ -539,10 +552,49 @@ with st.sidebar:
             try:
                 snap = parse_stockman_csv_bytes(up_csv.read(), source_label=f"upload:{up_csv.name}")
                 save_slim_snapshot(snap)
-                st.success(f"匯入完成！共 {snap['market_summary']['total_stocks']} 檔（資料日 {snap['data_date']}）")
+                merge_snapshot_into_history(snap)
+                st.success(f"匯入完成！共 {snap['market_summary']['total_stocks']} 檔（資料日 {snap['data_date']}），並已同步併入機構 EPS 歷史。")
                 st.rerun()
             except Exception as exc:
                 st.error(f"匯入失敗：{exc}")
+
+    with st.expander("📚 批次補齊歷史機構 EPS（CSV / ZIP）", expanded=False):
+        st.caption("可一次多選多份歷史 `最新名單.csv`，或直接上傳包含多個 CSV 的 `.zip` 壓縮檔（僅萃取機構 EPS 與家數，檔體超小）。")
+        up_hist_files = st.file_uploader(
+            "上傳歷史 CSV 或 ZIP",
+            type=["csv", "zip"],
+            accept_multiple_files=True,
+            key="upload_inst_eps_history_files",
+        )
+        if up_hist_files:
+            if st.button("📥 合併匯入機構 EPS 歷史", use_container_width=True, key="btn_merge_inst_hist"):
+                with st.spinner("正在解析並稀疏壓縮歷史機構 EPS..."):
+                    try:
+                        blobs = [(f.name, f.getvalue()) for f in up_hist_files]
+                        res_h = import_inst_history_from_files(blobs)
+                        msg = (
+                            f"已處理 {res_h['files_processed']} 檔，新增 {res_h['dates_added']} 個交易日，"
+                            f"目前累計 **{res_h['total_dates']}** 日（{res_h['first_date']} ~ {res_h['last_date']}）。"
+                        )
+                        cur_d = (sm_snap.get("data_date") or "").replace("/", "-") if sm_snap else ""
+                        if len(cur_d) == 8 and cur_d.isdigit():
+                            cur_d = f"{cur_d[:4]}-{cur_d[4:6]}-{cur_d[6:8]}"
+                        if res_h.get("newest_csv_bytes") and res_h.get("newest_date") and res_h["newest_date"] > cur_d:
+                            new_snap = parse_stockman_csv_bytes(res_h["newest_csv_bytes"], source_label=f"history:{res_h['newest_csv_name']}")
+                            save_slim_snapshot(new_snap)
+                            msg += f" 並已順便更新快照至 `{res_h['newest_date']}`！"
+                        st.success(msg)
+                    except Exception as exc:
+                        st.error(f"批次匯入失敗：{exc}")
+        if INST_EPS_HISTORY_PATH.exists():
+            st.download_button(
+                "⬇️ 下載 inst_eps_history.json（可上傳至 GitHub）",
+                data=INST_EPS_HISTORY_PATH.read_bytes(),
+                file_name="inst_eps_history.json",
+                mime="application/json",
+                use_container_width=True,
+                key="btn_dl_inst_eps_hist",
+            )
 
 # --- 頂部導覽與查詢列 ---
 st.title("📈 台股樂活五線譜・個股體質健檢・共振回測系統")
