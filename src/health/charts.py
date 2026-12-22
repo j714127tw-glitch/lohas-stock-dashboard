@@ -5,6 +5,8 @@ from typing import Any
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
+from src.indicators import detect_ma_crossovers
+
 
 def radar_dimensions_chart(dimensions: list[dict[str, Any]]) -> go.Figure:
     labels = [d["name"] for d in dimensions]
@@ -218,12 +220,46 @@ def z_score_chart(rows: list[dict[str, Any]]) -> go.Figure:
 
 
 def monthly_revenue_chart(rows: list[dict[str, Any]]) -> go.Figure:
+    cross_info = detect_ma_crossovers(rows, "date", "ma3_billion", "ma12_billion")
     tail = rows[-36:]
     dates = [r["date"] for r in tail]
+    date_set = set(dates)
+    bo_pts = [ev for ev in cross_info["breakouts"] if ev["x"] in date_set]
+    bd_pts = [ev for ev in cross_info["breakdowns"] if ev["x"] in date_set]
+
     fig = make_subplots(rows=2, cols=1, shared_xaxes=True, vertical_spacing=0.1, row_heights=[0.6, 0.4])
     fig.add_trace(go.Bar(x=dates, y=[r["revenue_billion"] for r in tail], name="單月營收 (億)", marker_color="rgba(49,130,206,0.35)"), row=1, col=1)
     fig.add_trace(go.Scatter(x=dates, y=[r["ma3_billion"] for r in tail], name="3個月均線", line=dict(color="#e53e3e", width=2.2)), row=1, col=1)
     fig.add_trace(go.Scatter(x=dates, y=[r["ma12_billion"] for r in tail], name="12個月均線", line=dict(color="#2b6cb0", width=2.2)), row=1, col=1)
+
+    if bo_pts:
+        fig.add_trace(
+            go.Scatter(
+                x=[p["x"] for p in bo_pts],
+                y=[p["fast"] for p in bo_pts],
+                mode="markers",
+                name="3M突破12M",
+                marker=dict(symbol="triangle-up", size=12, color="#dc2626", line=dict(color="white", width=1)),
+                hovertext=[f"{p['x']} 🔺3M突破12M<br>3M均線: {p['fast']:.2f} 億<br>12M均線: {p['slow']:.2f} 億" for p in bo_pts],
+                hovertemplate="%{hovertext}<extra></extra>",
+            ),
+            row=1,
+            col=1,
+        )
+    if bd_pts:
+        fig.add_trace(
+            go.Scatter(
+                x=[p["x"] for p in bd_pts],
+                y=[p["fast"] for p in bd_pts],
+                mode="markers",
+                name="3M跌破12M",
+                marker=dict(symbol="triangle-down", size=12, color="#16a34a", line=dict(color="white", width=1)),
+                hovertext=[f"{p['x']} 🔻3M跌破12M<br>3M均線: {p['fast']:.2f} 億<br>12M均線: {p['slow']:.2f} 億" for p in bd_pts],
+                hovertemplate="%{hovertext}<extra></extra>",
+            ),
+            row=1,
+            col=1,
+        )
 
     fig.add_trace(go.Bar(x=dates, y=[r["yoy_pct"] for r in tail], name="單月 YoY (%)", marker_color="rgba(237,137,54,0.6)"), row=2, col=1)
     fig.add_trace(go.Scatter(x=dates, y=[r["ytd_yoy_pct"] for r in tail], name="累計營收 YoY (%)", line=dict(color="#2f855a", width=2.2)), row=2, col=1)
@@ -238,14 +274,41 @@ def monthly_revenue_chart(rows: list[dict[str, Any]]) -> go.Figure:
 
 
 def weekly_ma60_chart(series: list[dict[str, Any]]) -> go.Figure:
+    cross_info = detect_ma_crossovers(series, "date", "close", "ma60w")
+    bo_pts = cross_info["breakouts"]
+    bd_pts = cross_info["breakdowns"]
     dates = [r["date"] for r in series]
     fig = go.Figure()
     fig.add_trace(go.Scatter(x=dates, y=[r["close"] for r in series], name="週收盤價", line=dict(color="#2d3748", width=2)))
     fig.add_trace(go.Scatter(x=dates, y=[r["ma60w"] for r in series], name="60 週均線", line=dict(color="#dd6b20", width=2.3)))
+    if bo_pts:
+        fig.add_trace(
+            go.Scatter(
+                x=[p["x"] for p in bo_pts],
+                y=[p["fast"] for p in bo_pts],
+                mode="markers",
+                name="突破 60W 線",
+                marker=dict(symbol="triangle-up", size=12, color="#dc2626", line=dict(color="white", width=1)),
+                hovertext=[f"{p['x']} 🔺突破 60W<br>週收盤: {p['fast']:.2f} 元<br>60W均線: {p['slow']:.2f} 元" for p in bo_pts],
+                hovertemplate="%{hovertext}<extra></extra>",
+            )
+        )
+    if bd_pts:
+        fig.add_trace(
+            go.Scatter(
+                x=[p["x"] for p in bd_pts],
+                y=[p["fast"] for p in bd_pts],
+                mode="markers",
+                name="跌破 60W 線",
+                marker=dict(symbol="triangle-down", size=12, color="#16a34a", line=dict(color="white", width=1)),
+                hovertext=[f"{p['x']} 🔻跌破 60W<br>週收盤: {p['fast']:.2f} 元<br>60W均線: {p['slow']:.2f} 元" for p in bd_pts],
+                hovertemplate="%{hovertext}<extra></extra>",
+            )
+        )
     fig.update_layout(
         title="價值催化劑：週線收盤價 vs. 60 週均線",
         yaxis_title="價格 (元)",
-        height=340,
+        height=360,
         legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
         margin=dict(l=30, r=30, t=55, b=30),
     )

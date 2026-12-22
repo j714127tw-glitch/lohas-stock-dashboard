@@ -47,6 +47,7 @@ from src.health.stockman_sync import (
     get_stockman_entry,
     load_slim_snapshot,
 )
+from src.indicators import detect_ma_crossovers
 
 
 def render_health_tab(
@@ -314,6 +315,23 @@ def render_health_tab(
     with sub_tabs[4]:
         st.subheader("月營收 3M / 12M 均線與累計 YoY（1 月標記春節效應）")
         if data["revenue_monthly"]:
+            rev_cross = detect_ma_crossovers(data["revenue_monthly"], "date", "ma3_billion", "ma12_billion")
+            rev_ev = rev_cross["latest_event"]
+            if rev_ev is not None:
+                m_ago = rev_ev["periods_ago"]
+                if m_ago <= 1:
+                    if rev_ev["type"] == "breakout":
+                        st.success(f"🔺 **月營收均線突破提示**：3 個月均線於 `{rev_ev['x']}` 向上突破 12 個月均線（距今 {m_ago} 個月），營收動能轉強！")
+                    else:
+                        st.warning(f"🔻 **月營收均線跌破提示**：3 個月均線於 `{rev_ev['x']}` 向下跌破 12 個月均線（距今 {m_ago} 個月），請留意營收動能轉弱！")
+                else:
+                    state_txt = "多頭排列（3M > 12M）" if rev_cross["current_state"] == "above" else "空頭排列（3M < 12M）"
+                    ev_txt = "突破 12M" if rev_ev["type"] == "breakout" else "跌破 12M"
+                    st.info(f"ℹ️ **月營收均線狀態**：目前為 **{state_txt}**｜最近一次交叉：`{rev_ev['x']}` 3M {ev_txt}（已持續 {m_ago} 個月）")
+            elif rev_cross["current_state"] != "unknown":
+                state_txt = "多頭排列（3M > 12M）" if rev_cross["current_state"] == "above" else "空頭排列（3M < 12M）"
+                st.info(f"ℹ️ **月營收均線狀態**：目前為 **{state_txt}**（期間內無交叉紀錄）")
+
             st.plotly_chart(monthly_revenue_chart(data["revenue_monthly"]), use_container_width=True)
             rev_df = pd.DataFrame(data["revenue_monthly"][-24:][::-1]).rename(
                 columns={
@@ -350,6 +368,23 @@ def render_health_tab(
             st.caption(f"集保大戶說明：{gov.get('large_holder_note', '')}")
 
         if gov.get("weekly_series"):
+            w_cross = detect_ma_crossovers(gov["weekly_series"], "date", "close", "ma60w")
+            w_ev = w_cross["latest_event"]
+            if w_ev is not None:
+                w_ago = w_ev["periods_ago"]
+                if w_ago <= 1:
+                    if w_ev["type"] == "breakout":
+                        st.success(f"🔺 **60 週均線突破提示**：週線收盤價於 `{w_ev['x']}`（距今 {w_ago} 週）由下往上突破 60 週均線，中期趨勢轉多！")
+                    else:
+                        st.warning(f"🔻 **60 週均線跌破提示**：週線收盤價於 `{w_ev['x']}`（距今 {w_ago} 週）由上往下跌破 60 週均線，中期趨勢轉空請留意風控！")
+                else:
+                    pos_txt = "60 週均線上方（偏多）" if w_cross["current_state"] == "above" else "60 週均線下方（偏空）"
+                    ev_txt = "突破 60W" if w_ev["type"] == "breakout" else "跌破 60W"
+                    st.info(f"ℹ️ **60 週均線狀態**：目前位於 **{pos_txt}**｜最近一次交叉：`{w_ev['x']}` {ev_txt}（已維持 {w_ago} 週）")
+            elif w_cross["current_state"] != "unknown":
+                pos_txt = "60 週均線上方（偏多）" if w_cross["current_state"] == "above" else "60 週均線下方（偏空）"
+                st.info(f"ℹ️ **60 週均線狀態**：目前位於 **{pos_txt}**（圖表區間內無交叉紀錄）")
+
             st.plotly_chart(weekly_ma60_chart(gov["weekly_series"]), use_container_width=True)
 
     with sub_tabs[5]:
