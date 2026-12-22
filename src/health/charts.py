@@ -420,35 +420,75 @@ def inst_eps_history_chart(
     prices_df: Any = None,
     title: str = "機構預估 EPS 歷史修訂軌跡 vs 收盤價",
 ) -> go.Figure:
-    """雙軸圖：左軸為機構預估 EPS 條狀圖（上修綠／下修紅／持平藍灰），右軸為收盤價折線。"""
+    """雙軸圖：左軸為機構預估 EPS 條狀圖（台股配色：紅上修／綠下修／藍灰持平），右軸為收盤價折線。"""
     dates = [p["date"] for p in daily_points]
     eps_vals = [p["inst_eps"] for p in daily_points]
     counts = [p.get("inst_count") for p in daily_points]
 
-    colors: list[str] = []
-    for i, val in enumerate(eps_vals):
-        if i == 0:
-            colors.append("#64748b")
-        elif val > eps_vals[i - 1]:
-            colors.append("#16a34a")
-        elif val < eps_vals[i - 1]:
-            colors.append("#dc2626")
-        else:
-            colors.append("#64748b")
+    up_y: list[float | None] = []
+    down_y: list[float | None] = []
+    flat_y: list[float | None] = []
+    up_hover: list[str] = []
+    down_hover: list[str] = []
+    flat_hover: list[str] = []
 
-    hover_texts = [
-        f"日期：{d}<br>機構預估 EPS：{e:.2f} 元<br>預估家數：{c if c is not None else '-'}"
-        for d, e, c in zip(dates, eps_vals, counts)
-    ]
+    for i, (d, val, c) in enumerate(zip(dates, eps_vals, counts)):
+        if i == 0:
+            diff_txt = "首日（無前日可比）"
+            status = "flat"
+        else:
+            diff = val - eps_vals[i - 1]
+            if diff > 0:
+                diff_txt = f"較前日上修 {diff:+.2f} 元"
+                status = "up"
+            elif diff < 0:
+                diff_txt = f"較前日下修 {diff:+.2f} 元"
+                status = "down"
+            else:
+                diff_txt = "較前日持平"
+                status = "flat"
+
+        h_txt = (
+            f"日期：{d}<br>機構預估 EPS：{val:.2f} 元（{diff_txt}）"
+            f"<br>預估家數：{c if c is not None else '-'}"
+        )
+        up_y.append(val if status == "up" else None)
+        down_y.append(val if status == "down" else None)
+        flat_y.append(val if status == "flat" else None)
+        up_hover.append(h_txt if status == "up" else "")
+        down_hover.append(h_txt if status == "down" else "")
+        flat_hover.append(h_txt if status == "flat" else "")
 
     fig = make_subplots(specs=[[{"secondary_y": True}]])
     fig.add_trace(
         go.Bar(
             x=dates,
-            y=eps_vals,
-            name="機構預估 EPS",
-            marker_color=colors,
-            hovertext=hover_texts,
+            y=up_y,
+            name="機構 EPS 上修",
+            marker_color="#dc2626",
+            hovertext=up_hover,
+            hovertemplate="%{hovertext}<extra></extra>",
+        ),
+        secondary_y=False,
+    )
+    fig.add_trace(
+        go.Bar(
+            x=dates,
+            y=down_y,
+            name="機構 EPS 下修",
+            marker_color="#16a34a",
+            hovertext=down_hover,
+            hovertemplate="%{hovertext}<extra></extra>",
+        ),
+        secondary_y=False,
+    )
+    fig.add_trace(
+        go.Bar(
+            x=dates,
+            y=flat_y,
+            name="機構 EPS 持平",
+            marker_color="#64748b",
+            hovertext=flat_hover,
             hovertemplate="%{hovertext}<extra></extra>",
         ),
         secondary_y=False,
@@ -493,6 +533,7 @@ def inst_eps_history_chart(
 
     fig.update_layout(
         title=title,
+        barmode="overlay",
         height=390,
         hovermode="x unified",
         legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
