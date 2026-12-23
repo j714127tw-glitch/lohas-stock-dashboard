@@ -17,6 +17,7 @@ from src.health.charts import (
     market_water_level_chart,
     monthly_revenue_chart,
     peer_dupont_comparison_chart,
+    position_sizing_curve_chart,
     profitability_margins_chart,
     quadrant_chart,
     radar_dimensions_chart,
@@ -29,10 +30,14 @@ from src.health.database import (
     delete_watchlist,
     export_user_data,
     get_buy_plan,
+    get_position_plan,
+    get_position_sizing_global,
     get_qualitative_note,
     import_user_data,
     list_watchlists,
+    save_position_sizing_global,
     upsert_buy_plan,
+    upsert_position_plan,
     upsert_qualitative_note,
     upsert_watchlist,
 )
@@ -40,6 +45,10 @@ from src.health.eps_revision import (
     compute_inst_revision_signal,
     evaluate_safe_circle_guardrails,
     expand_stock_inst_history,
+)
+from src.health.position_sizing import (
+    compute_allocation_plan,
+    evaluate_position_brakes,
 )
 from src.health.service import analyze_stock, batch_scan_health, has_cached_health
 from src.health.stockman_sync import (
@@ -1039,3 +1048,458 @@ def render_market_temperature_tab() -> None:
                 p_code = j_pick.split(" ")[0]
                 st.session_state["symbol"] = p_code
                 st.rerun()
+
+
+def render_position_sizing_tab(
+    stock_id: str,
+    display_name: str,
+    current_price: float,
+    resonance: Any,
+    df_daily: pd.DataFrame | None,
+    style: str,
+) -> None:
+    """渲染第 7 分頁：左側資金配置與分批（融合版加速曲線＋防碎單＋小艾 4 批對照＋自動財報煞車）。"""
+    sid = stock_id.strip().upper()
+    is_etf = sid.startswith("00")
+    sm = get_stockman_entry(sid) if not is_etf else None
+
+    g_cfg = get_position_sizing_global(db_path=DB_PATH)
+    s_plan = get_position_plan(sid, db_path=DB_PATH)
+
+    st.markdown(f"#### 💰 左側資金配置與分批試算（{sid} {display_name}）")
+    st.caption(
+        "融合 **小艾景氣燈號控倉（紅燈留 1/3 現金、個股封頂 20%）** ＋ "
+        "**左側加速曲線 $C(x)=x^p$** ＋ **防碎單最小觸發門檻**，並保留 **小艾 9/8/7 折離散 4 批** 一鍵切換與對照（0 額外 API 消耗）。"
+    )
+
+    # 一鍵範本列（透過 version key 確保切換時表單數值立即刷新）
+    ver = int(st.session_state.get("ps_form_ver", 0))
+    tpl_override: dict[str, Any] = st.session_state.get("ps_tpl_override") or {}
+
+    def _apply_tpl(cfg: dict[str, Any]) -> None:
+        st.session_state["ps_tpl_override"] = cfg
+        st.session_state["ps_form_ver"] = int(st.session_state.get("ps_form_ver", 0)) + 1
+
+    st.caption("⚡ **快速範本**：")
+    tc1, tc2, tc3, tc4, tc5 = st.columns([1, 1, 1, 1, 2])
+    if tc1.button("20萬核心ETF", use_container_width=True, key="ps_tpl_20e"):
+        _apply_tpl({"total_capital": 200000.0, "business_light": "red", "role": "etf", "etf_share_pct": 60.0, "base_ratio_pct": 50.0, "exponent_p": 1.5, "d_max_pct": 30.0, "min_trigger_pct": 5.0, "mode": "hybrid_curve"})
+        st.rerun()
+    if tc2.button("20萬小艾個股", use_container_width=True, key="ps_tpl_20s"):
+        _apply_tpl({"total_capital": 200000.0, "business_light": "red", "role": "stock", "etf_share_pct": 60.0, "base_ratio_pct": 10.0, "exponent_p": 1.5, "d_max_pct": 30.0, "min_trigger_pct": 5.0, "mode": "hybrid_curve"})
+        st.rerun()
+    if tc3.button("50萬小艾個股", use_container_width=True, key="ps_tpl_50s"):
+        _apply_tpl({"total_capital": 500000.0, "business_light": "red", "role": "stock", "etf_share_pct": 60.0, "base_ratio_pct": 10.0, "exponent_p": 1.5, "d_max_pct": 30.0, "min_trigger_pct": 5.0, "mode": "hybrid_curve"})
+        st.rerun()
+    if tc4.button("100萬智邦範例", use_container_width=True, key="ps_tpl_100s"):
+        _apply_tpl({"total_capital": 1000000.0, "business_light": "red", "role": "stock", "etf_share_pct": 60.0, "base_ratio_pct": 10.0, "exponent_p": 1.5, "d_max_pct": 30.0, "min_trigger_pct": 5.0, "mode": "emily_steps"})
+        st.rerun()
+    if tpl_override and tc5.button("↩️ 恢復已儲存設定", key="ps_tpl_reset"):
+        st.session_state["ps_tpl_override"] = {}
+        st.session_state["ps_form_ver"] = ver + 1
+        st.rerun()
+
+    def _pick(key: str, default: Any) -> Any:
+        if key in tpl_override:
+            return tpl_override[key]
+        if key in s_plan:
+            return s_plan[key]
+        if key in g_cfg:
+            return g_cfg[key]
+        return default
+
+    default_role = "etf" if is_etf else "stock"
+    default_base = 50.0 if is_etf else 10.0
+
+    # --- ① 總資金與景氣燈號安全閥 ---
+    with st.container(border=True):
+        st.markdown("##### ① 總資金與景氣燈號安全閥")
+        c1, c2, c3, c4 = st.columns([1.2, 1.5, 1.3, 1.2])
+        with c1:
+            total_capital = st.number_input(
+                "手邊總投資本金（元）",
+                min_value=10000.0,
+                max_value=100_000_000.0,
+                value=float(_pick("total_capital", 200000.0)),
+                step=10000.0,
+                format="%.0f",
+                key=f"ps_cap_{ver}",
+            )
+        with c2:
+            light_opts = ["red", "green"]
+            cur_light = str(_pick("business_light", "red"))
+            light_val = st.radio(
+                "台灣景氣燈號（控總現金）",
+                options=light_opts,
+                index=light_opts.index(cur_light) if cur_light in light_opts else 0,
+                format_func=lambda k: "🔴 黃紅/紅燈 (≥32分，留1/3現金)" if k == "red" else "🟢 綠燈以下 (≤31分，全額可用)",
+                key=f"ps_light_{ver}",
+            )
+        with c3:
+            role_opts = ["etf", "stock", "custom"]
+            cur_role = str(tpl_override.get("role", s_plan.get("role", default_role)))
+            role_val = st.selectbox(
+                "標的定位角色",
+                options=role_opts,
+                index=role_opts.index(cur_role) if cur_role in role_opts else (0 if is_etf else 1),
+                format_func=lambda k: {
+                    "etf": "📊 核心 ETF（可調佔比）",
+                    "stock": "🏢 衛星個股（小艾20%上限）",
+                    "custom": "🎛️ 自訂本檔上限",
+                }[k],
+                key=f"ps_role_{sid}_{ver}",
+            )
+        with c4:
+            etf_share_pct = float(_pick("etf_share_pct", 60.0))
+            custom_budget = float(s_plan.get("custom_budget", total_capital * 0.2))
+            if role_val == "etf":
+                etf_share_pct = st.number_input(
+                    "ETF 佔可用資金 (%)",
+                    min_value=5.0,
+                    max_value=100.0,
+                    value=etf_share_pct,
+                    step=5.0,
+                    key=f"ps_etf_pct_{sid}_{ver}",
+                )
+            elif role_val == "custom":
+                custom_budget = st.number_input(
+                    "自訂本檔上限（元）",
+                    min_value=0.0,
+                    max_value=100_000_000.0,
+                    value=float(custom_budget),
+                    step=5000.0,
+                    format="%.0f",
+                    key=f"ps_cust_{sid}_{ver}",
+                )
+            else:
+                st.metric("單檔規則上限", "可用資金 × 20%", "紅燈=總本金 13.3%")
+
+    # --- ② 基準價快選與分批模式參數 ---
+    with st.container(border=True):
+        st.markdown("##### ② 基準價、分批模式與曲線參數")
+        anchor_candidates: dict[str, float] = {"目前現價": round(float(current_price), 2)}
+        if resonance is not None:
+            if getattr(resonance, "staff_35y", None) is not None and resonance.staff_35y.latest_m1 > 0:
+                anchor_candidates["3.5Y 五線譜 -1SD"] = round(float(resonance.staff_35y.latest_m1), 2)
+            if getattr(resonance, "channel", None) is not None and resonance.channel.latest_lb > 0:
+                anchor_candidates["樂活通道下緣"] = round(float(resonance.channel.latest_lb), 2)
+        if sm and sm.get("pe_safe") and float(sm["pe_safe"]) > 0:
+            anchor_candidates["追價安全圈安全價"] = round(float(sm["pe_safe"]), 2)
+        anchor_candidates["手動輸入"] = float(s_plan.get("anchor_price", round(float(current_price), 2)))
+
+        a_opts = list(anchor_candidates.keys())
+        saved_anchor_mode = s_plan.get("anchor_mode", "目前現價")
+        ac1, ac2, ac3 = st.columns([2.2, 1.0, 1.5])
+        with ac1:
+            anchor_mode = st.radio(
+                "左側計算基準價（100% 起算點）",
+                options=a_opts,
+                index=a_opts.index(saved_anchor_mode) if saved_anchor_mode in a_opts else 0,
+                horizontal=True,
+                key=f"ps_amode_{sid}_{ver}",
+            )
+        with ac2:
+            anchor_price = st.number_input(
+                "基準價（元）",
+                min_value=0.01,
+                value=float(anchor_candidates[anchor_mode]),
+                step=0.5,
+                format="%.2f",
+                key=f"ps_anchor_{sid}_{anchor_mode}_{ver}",
+            )
+        with ac3:
+            mode_opts = ["hybrid_curve", "emily_steps"]
+            cur_mode = str(tpl_override.get("mode", s_plan.get("mode", "hybrid_curve")))
+            mode_val = st.radio(
+                "執行模式（可隨時對照）",
+                options=mode_opts,
+                index=mode_opts.index(cur_mode) if cur_mode in mode_opts else 0,
+                format_func=lambda k: "📈 融合版（曲線＋防碎單）" if k == "hybrid_curve" else "🪜 小艾離散 4 批（9/8/7折）",
+                key=f"ps_mode_{sid}_{ver}",
+            )
+
+        p1, p2, p3, p4 = st.columns(4)
+        with p1:
+            base_ratio_pct = st.slider(
+                "第一批／底倉比例 (%)",
+                min_value=0,
+                max_value=80,
+                value=int(round(float(tpl_override.get("base_ratio_pct", s_plan.get("base_ratio_pct", default_base))))),
+                step=5,
+                key=f"ps_base_{sid}_{ver}",
+            )
+        with p2:
+            exponent_p = st.slider(
+                "曲線加速指數 p",
+                min_value=0.8,
+                max_value=2.5,
+                value=float(tpl_override.get("exponent_p", s_plan.get("exponent_p", 1.5))),
+                step=0.1,
+                help="p=1 為等比線性；p=1.5 越跌買越重（最貼近小艾 1:2:3:4）；p=2 更重壓深跌區。",
+                key=f"ps_exp_{sid}_{ver}",
+            )
+        with p3:
+            d_max_pct = st.slider(
+                "極限跌幅 D_max (%)",
+                min_value=15,
+                max_value=50,
+                value=int(round(float(tpl_override.get("d_max_pct", s_plan.get("d_max_pct", 30.0))))),
+                step=5,
+                key=f"ps_dmax_{sid}_{ver}",
+            )
+        with p4:
+            min_trigger_pct = st.slider(
+                "防碎單門檻（%上限）",
+                min_value=0.0,
+                max_value=15.0,
+                value=float(tpl_override.get("min_trigger_pct", s_plan.get("min_trigger_pct", 5.0))),
+                step=0.5,
+                help="僅在融合版生效：應補買差額須達「本檔可用上限 × 此百分比」才建議出手，設 0 則關閉。",
+                key=f"ps_trig_{sid}_{ver}",
+            )
+
+        h1, h2 = st.columns(2)
+        with h1:
+            existing_holding_val = st.number_input(
+                "既有持有金額（元，會併入單檔上限扣除）",
+                min_value=0.0,
+                value=float(s_plan.get("existing_holding_val", 0.0)),
+                step=1000.0,
+                format="%.0f",
+                key=f"ps_exist_{sid}_{ver}",
+            )
+        with h2:
+            curve_invested_val = st.number_input(
+                "本波曲線已投入金額（元，已執行加碼總額）",
+                min_value=0.0,
+                value=float(s_plan.get("curve_invested_val", 0.0)),
+                step=1000.0,
+                format="%.0f",
+                key=f"ps_inv_{sid}_{ver}",
+            )
+
+    # --- ③ 自動四重基本面煞車器（0 額外 FinMind 消耗） ---
+    health_data_cached: dict[str, Any] | None = None
+    if not is_etf:
+        loaded_set: set[str] = st.session_state.setdefault("loaded_health_codes", set())
+        if has_cached_health(sid):
+            try:
+                health_data_cached = analyze_stock(
+                    stock_id=sid,
+                    style=style,
+                    external_prices_df=df_daily,
+                ).model_dump()
+            except Exception:
+                health_data_cached = None
+
+    brakes = evaluate_position_brakes(sid, health_data=health_data_cached, sm=sm)
+    hard_brake_active = False
+    manual_brake_reasons: list[str] = []
+
+    if not is_etf:
+        with st.container(border=True):
+            bc_top1, bc_top2 = st.columns([3.2, 1.3])
+            with bc_top1:
+                st.markdown("##### ③ 自動四重基本面煞車器（個股必看）")
+            with bc_top2:
+                if not brakes["has_cached_health"]:
+                    if st.button("🚀 載入財報啟用完整煞車", key=f"ps_load_hp_{sid}", use_container_width=True):
+                        loaded_set.add(sid)
+                        try:
+                            analyze_stock(stock_id=sid, style=style, external_prices_df=df_daily)
+                            st.rerun()
+                        except Exception as exc:
+                            st.error(f"載入財報失敗：{exc}")
+                else:
+                    st.caption("🟢 已自動連線財報快取（0 API）")
+
+            b1, b2, b3, b4 = st.columns(4)
+            with b1:
+                chk_emily = st.checkbox(
+                    "10 項體質警示 ≤ 3 項",
+                    value=bool(brakes["emily_ok"]),
+                    key=f"ps_brk_emily_{sid}_{int(bool(brakes['has_cached_health']))}",
+                )
+            with b2:
+                chk_rev = st.checkbox(
+                    "最新月營收未年減 (YoY≥0)",
+                    value=bool(brakes["rev_yoy_ok"]),
+                    key=f"ps_brk_rev_{sid}_{int(bool(brakes['has_cached_health']))}",
+                )
+            with b3:
+                bm = brakes["summary_metrics"]
+                dio_list = bm.get("dio_series")
+                dio_txt = " → ".join(f"{x:.1f}" for x in dio_list) if dio_list else "未載入財報"
+                st.metric("DIO 存貨天數", dio_txt if dio_list else "-", "連升警戒" if brakes["dio_warning"] else "正常/觀察")
+            with b4:
+                st.metric(
+                    "機構 EPS 動能",
+                    bm.get("inst_eps_status") or "-",
+                    f"距高點 {bm['inst_eps_dd_peak']:+.2f}%" if bm.get("inst_eps_dd_peak") is not None else "",
+                )
+
+            if not chk_emily:
+                manual_brake_reasons.append("10 項體質警示超過 3 項")
+            if not chk_rev:
+                manual_brake_reasons.append("最新月營收年減衰退")
+            hard_brake_active = bool(manual_brake_reasons)
+
+            for sw in brakes["soft_warnings"]:
+                st.warning(f"⚠️ {sw}")
+    else:
+        st.caption("ℹ️ ETF 標的免除個股 10 項體質與月營收煞車，專注執行左側紀律分批即可。")
+
+    # --- 核心試算 ---
+    plan = compute_allocation_plan(
+        total_capital=total_capital,
+        business_light=light_val,
+        role=role_val,
+        etf_share_pct=etf_share_pct,
+        custom_budget=custom_budget,
+        base_ratio_pct=float(base_ratio_pct),
+        anchor_price=anchor_price,
+        current_price=float(current_price),
+        existing_holding_val=existing_holding_val,
+        curve_invested_val=curve_invested_val,
+        mode=mode_val,
+        exponent_p=exponent_p,
+        d_max_pct=float(d_max_pct),
+        min_trigger_pct=min_trigger_pct,
+        hard_brake_active=hard_brake_active,
+        brake_reasons=manual_brake_reasons,
+    )
+
+    # --- ④ 全景資金條 ＋ 今日下單行動卡 ＋ 對照曲線圖 ---
+    k1, k2, k3, k4 = st.columns(4)
+    k1.metric("總投資本金", f"{plan['total_capital']:,.0f} 元", "紅燈留1/3" if light_val == "red" else "綠燈全額")
+    k2.metric("景氣防禦現金", f"{plan['defense_cash']:,.0f} 元", f"可用 {plan['investable_capital']:,.0f}")
+    k3.metric("本檔規則上限", f"{plan['role_cap']:,.0f} 元", f"扣既有後剩 {plan['effective_cap']:,.0f}")
+    k4.metric("底倉 / 曲線彈藥", f"{plan['direct_budget']:,.0f} / {plan['curve_budget']:,.0f}", f"距基準 -{plan['drop_pct']:.2f}%")
+
+    status = plan["action_status"]
+    banner_txt = f"**{plan['action_title']}**\n\n{plan['action_detail']}"
+    if status == "buy":
+        st.success(banner_txt)
+    elif status in ("braked", "cap_full"):
+        st.error(banner_txt)
+    elif status in ("below_min_trigger", "under_one_share"):
+        st.warning(banner_txt)
+    else:
+        st.info(banner_txt)
+
+    st.plotly_chart(
+        position_sizing_curve_chart(
+            plan["curve_points"],
+            current_drop_pct=plan["drop_pct"],
+            current_target_total=plan["active_target_total"],
+            mode=mode_val,
+        ),
+        use_container_width=True,
+    )
+
+    st.markdown("##### 📊 小艾 9/8/7 折離散 4 批 vs. 融合版加速曲線對照表")
+    df_sched = pd.DataFrame(
+        [
+            {
+                "批次": r["batch"],
+                "觸發跌幅": f"-{r['drop_pct']:.0f}%",
+                "觸發價位": f"{r['trigger_price']:,.2f}",
+                "小艾單批金額": f"{r['emily_step_amt']:,.0f}",
+                "約可買股數": f"{r['emily_step_shares']:,}",
+                "小艾累計目標": f"{r['emily_cum_amt']:,.0f} ({r['emily_cum_pct']:.0f}%)",
+                "曲線累計目標": f"{r['curve_cum_amt']:,.0f}",
+                "曲線−小艾": f"{r['diff_amt']:+,.0f}",
+                "狀態": "✅ 已觸達" if r["reached"] else "⏳ 等待中",
+            }
+            for r in plan["emily_schedule"]
+        ]
+    )
+    st.dataframe(df_sched, use_container_width=True, hide_index=True)
+
+    # --- ⑤ 儲存設定與單筆加碼記帳 ---
+    sc_col1, sc_col2 = st.columns([1.4, 2.6])
+    with sc_col1:
+        if st.button("💾 儲存本金與本標的設定", type="primary", use_container_width=True, key=f"ps_save_{sid}"):
+            save_position_sizing_global(
+                {
+                    "total_capital": total_capital,
+                    "business_light": light_val,
+                    "etf_share_pct": etf_share_pct,
+                },
+                db_path=DB_PATH,
+            )
+            upsert_position_plan(
+                sid,
+                {
+                    "role": role_val,
+                    "etf_share_pct": etf_share_pct,
+                    "custom_budget": custom_budget,
+                    "anchor_mode": anchor_mode,
+                    "anchor_price": anchor_price,
+                    "mode": mode_val,
+                    "base_ratio_pct": float(base_ratio_pct),
+                    "exponent_p": float(exponent_p),
+                    "d_max_pct": float(d_max_pct),
+                    "min_trigger_pct": float(min_trigger_pct),
+                    "existing_holding_val": float(existing_holding_val),
+                    "curve_invested_val": float(curve_invested_val),
+                    "trades": list(s_plan.get("trades") or []),
+                },
+                db_path=DB_PATH,
+            )
+            st.session_state["ps_tpl_override"] = {}
+            st.success(f"已儲存 {sid} 的左側資金配置與全域本金設定！（可至「多股體質批次」匯出 JSON 備份）")
+
+    with st.expander("➕ 記錄本次已執行買進（自動累加至曲線已投入金額）", expanded=False):
+        with st.form(key=f"ps_trade_form_{sid}"):
+            tf1, tf2, tf3 = st.columns(3)
+            with tf1:
+                t_price = st.number_input("成交單價（元）", min_value=0.01, value=float(current_price), step=0.5, format="%.2f")
+            with tf2:
+                t_shares = st.number_input("成交股數", min_value=1, value=max(1, int(plan["recommended_shares"] or 1)), step=1)
+            with tf3:
+                t_note = st.text_input("備註", value=f"跌幅 -{plan['drop_pct']:.1f}% 補買")
+            if st.form_submit_button("✅ 新增買進紀錄並更新已投入"):
+                amt = round(float(t_price) * int(t_shares), 2)
+                trades = list(s_plan.get("trades") or [])
+                trades.append(
+                    {
+                        "date": pd.Timestamp.now().strftime("%Y-%m-%d"),
+                        "price": round(float(t_price), 2),
+                        "shares": int(t_shares),
+                        "amount": amt,
+                        "note": t_note.strip(),
+                    }
+                )
+                new_inv = round(float(curve_invested_val) + amt, 2)
+                upsert_position_plan(
+                    sid,
+                    {
+                        **s_plan,
+                        "role": role_val,
+                        "anchor_mode": anchor_mode,
+                        "anchor_price": anchor_price,
+                        "mode": mode_val,
+                        "base_ratio_pct": float(base_ratio_pct),
+                        "exponent_p": float(exponent_p),
+                        "d_max_pct": float(d_max_pct),
+                        "min_trigger_pct": float(min_trigger_pct),
+                        "existing_holding_val": float(existing_holding_val),
+                        "curve_invested_val": new_inv,
+                        "trades": trades,
+                    },
+                    db_path=DB_PATH,
+                )
+                st.session_state["ps_form_ver"] = ver + 1
+                st.success(f"已記錄買進 {int(t_shares):,} 股（金額 {amt:,.0f} 元），累計已投入更新為 {new_inv:,.0f} 元！")
+                st.rerun()
+
+        trades_list = list(s_plan.get("trades") or [])
+        if trades_list:
+            st.dataframe(
+                pd.DataFrame(trades_list).rename(
+                    columns={"date": "日期", "price": "成交價", "shares": "股數", "amount": "金額", "note": "備註"}
+                ),
+                use_container_width=True,
+                hide_index=True,
+            )

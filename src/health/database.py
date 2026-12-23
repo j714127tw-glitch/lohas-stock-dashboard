@@ -9,7 +9,7 @@ from typing import Any
 
 from src.health.config import DB_PATH, DEFAULT_WATCHLISTS
 
-_DB_LOCK = threading.Lock()
+_DB_LOCK = threading.RLock()
 
 
 def get_connection(db_path: Path = DB_PATH) -> sqlite3.Connection:
@@ -347,9 +347,49 @@ def upsert_buy_plan(stock_id: str, plan: dict[str, Any], db_path: Path = DB_PATH
     return plan
 
 
-def export_user_data(db_path: Path = DB_PATH) -> dict[str, Any]:
-    """匯出所有質化檢核筆記、買進計畫與自訂觀察名單（供 Streamlit Cloud 休眠備份）。"""
+def get_position_sizing_global(db_path: Path = DB_PATH) -> dict[str, Any]:
+    """讀取全域資金配置設定（總本金、景氣燈號等）。"""
     init_db(db_path)
+    raw = get_setting("position_sizing_global", "", db_path=db_path)
+    if not raw:
+        return {"total_capital": 200000.0, "business_light": "red", "etf_share_pct": 60.0}
+    try:
+        data = json.loads(raw)
+        if isinstance(data, dict):
+            return data
+    except Exception:
+        pass
+    return {"total_capital": 200000.0, "business_light": "red", "etf_share_pct": 60.0}
+
+
+def save_position_sizing_global(cfg: dict[str, Any], db_path: Path = DB_PATH) -> dict[str, Any]:
+    """儲存全域資金配置設定至 app_settings。"""
+    init_db(db_path)
+    set_setting("position_sizing_global", json.dumps(cfg, ensure_ascii=False), db_path=db_path)
+    return cfg
+
+
+def get_position_plan(stock_id: str, db_path: Path = DB_PATH) -> dict[str, Any]:
+    """讀取單股左側資金配置與記帳資料（存於 buy_plan_json['position_plan']）。"""
+    bp = get_buy_plan(stock_id, db_path=db_path)
+    pp = bp.get("position_plan") if isinstance(bp, dict) else None
+    return dict(pp) if isinstance(pp, dict) else {}
+
+
+def upsert_position_plan(stock_id: str, plan: dict[str, Any], db_path: Path = DB_PATH) -> dict[str, Any]:
+    """儲存單股左側資金配置與記帳資料，完整保留既有買進計畫卡其他欄位。"""
+    bp = get_buy_plan(stock_id, db_path=db_path)
+    if not isinstance(bp, dict):
+        bp = {}
+    bp["position_plan"] = dict(plan)
+    upsert_buy_plan(stock_id, bp, db_path=db_path)
+    return dict(plan)
+
+
+def export_user_data(db_path: Path = DB_PATH) -> dict[str, Any]:
+    """匯出所有質化檢核筆記、買進計畫、資金配置與自訂觀察名單（供 Streamlit Cloud 休眠備份）。"""
+    init_db(db_path)
+    pos_global = get_position_sizing_global(db_path=db_path)
     with _DB_LOCK:
         conn = get_connection(db_path)
         try:
@@ -357,6 +397,7 @@ def export_user_data(db_path: Path = DB_PATH) -> dict[str, Any]:
             wls = conn.execute("SELECT * FROM watchlists WHERE is_preset = 0").fetchall()
             return {
                 "exported_at": time.time(),
+                "position_sizing_global": pos_global,
                 "qualitative_notes": [
                     {
                         "stock_id": r["stock_id"],
@@ -382,8 +423,10 @@ def export_user_data(db_path: Path = DB_PATH) -> dict[str, Any]:
 
 
 def import_user_data(payload: dict[str, Any], db_path: Path = DB_PATH) -> tuple[int, int]:
-    """匯入質化檢核筆記、買進計畫與自訂觀察名單 JSON，回傳 (匯入筆記數, 匯入名單數)。"""
+    """匯入質化檢核筆記、買進計畫、資金配置與自訂觀察名單 JSON，回傳 (匯入筆記數, 匯入名單數)。"""
     init_db(db_path)
+    if isinstance(payload.get("position_sizing_global"), dict):
+        save_position_sizing_global(payload["position_sizing_global"], db_path=db_path)
     note_cnt = 0
     wl_cnt = 0
     for item in payload.get("qualitative_notes", []):

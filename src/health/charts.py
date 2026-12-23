@@ -605,3 +605,67 @@ def inst_eps_history_chart(
     fig.update_yaxes(title_text="機構預估 EPS (元)", secondary_y=False)
     fig.update_yaxes(title_text="收盤價 (元)", secondary_y=True)
     return fig
+
+
+def position_sizing_curve_chart(
+    curve_points: list[dict[str, Any]],
+    current_drop_pct: float,
+    current_target_total: float,
+    mode: str = "hybrid_curve",
+    title: str = "融合版加速曲線 vs. 小艾離散 4 批（1:2:3:4）對照圖",
+) -> go.Figure:
+    """繪製左側加速曲線與小艾 9/8/7 折階梯的累積投入金額對照圖，並標出目前位置。"""
+    drops = [p["drop_pct"] for p in curve_points]
+    prices = [p.get("price", 0.0) for p in curve_points]
+    curve_vals = [p["curve_total"] for p in curve_points]
+    emily_vals = [p["emily_total"] for p in curve_points]
+
+    fig = go.Figure()
+    fig.add_trace(
+        go.Scatter(
+            x=drops,
+            y=curve_vals,
+            mode="lines",
+            name="融合版連續加速曲線",
+            line=dict(color="#2563eb", width=3.0 if mode == "hybrid_curve" else 2.0),
+            fill="tozeroy",
+            fillcolor="rgba(37, 99, 235, 0.10)",
+            customdata=prices,
+            hovertemplate="跌幅 -%{x:.0f}% (價 %{customdata:,.2f})<br>加速曲線累計：NT$ %{y:,.0f}<extra></extra>",
+        )
+    )
+    fig.add_trace(
+        go.Scatter(
+            x=drops,
+            y=emily_vals,
+            mode="lines",
+            name="小艾離散 4 批（1:2:3:4）",
+            line=dict(color="#ea580c", width=3.0 if mode == "emily_steps" else 2.0, dash="dash", shape="hv"),
+            customdata=prices,
+            hovertemplate="跌幅 -%{x:.0f}% (價 %{customdata:,.2f})<br>小艾 4 批累計：NT$ %{y:,.0f}<extra></extra>",
+        )
+    )
+    fig.add_trace(
+        go.Scatter(
+            x=[current_drop_pct],
+            y=[current_target_total],
+            mode="markers+text",
+            name="目前位置",
+            text=[f"  -{current_drop_pct:.1f}%"],
+            textposition="top right",
+            marker=dict(symbol="diamond", size=13, color="#dc2626", line=dict(color="white", width=1.5)),
+            hovertemplate="目前跌幅 -%{x:.2f}%<br>目標累計投入：NT$ %{y:,.0f}<extra></extra>",
+        )
+    )
+    fig.update_layout(
+        title=title,
+        xaxis_title="距基準價跌幅 (%)",
+        yaxis_title="累積投入目標額 (元)",
+        height=390,
+        hovermode="x unified",
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
+        margin=dict(l=35, r=25, t=65, b=35),
+    )
+    fig.update_xaxes(ticksuffix="%")
+    fig.update_yaxes(tickprefix="NT$ ", separatethousands=True)
+    return fig
