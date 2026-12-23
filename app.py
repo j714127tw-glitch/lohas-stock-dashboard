@@ -32,6 +32,7 @@ from src.health.ui import (
     render_batch_health_tab,
     render_health_tab,
     render_market_temperature_tab,
+    render_position_sizing_tab,
 )
 from src.indicators import (
     compute_best_signal_streak,
@@ -806,8 +807,8 @@ with h_col2:
 
 st.divider()
 
-# --- 六個主要分頁 ---
-tab_overview, tab_scan, tab_market, tab_health, tab_batch, tab_backtest = st.tabs(
+# --- 七個主要分頁 ---
+tab_overview, tab_scan, tab_market, tab_health, tab_batch, tab_backtest, tab_sizing = st.tabs(
     [
         "📊 指標總覽與圖表",
         "📡 每日掃描清單（ETF + 前200大）",
@@ -815,6 +816,7 @@ tab_overview, tab_scan, tab_market, tab_health, tab_batch, tab_backtest = st.tab
         "🏥 個股體質與追價安全圈",
         "🔎 多股體質批次與同業橫比",
         "🧪 策略回測系統（無未來函數）",
+        "💰 左側資金配置與分批",
     ]
 )
 
@@ -1333,3 +1335,13 @@ with tab_scan:
                     st.rerun()
         else:
             st.info("目前篩選條件下無符合標的，可試著調低 R² 門檻或切換篩選條件。")
+
+with tab_sizing:
+    render_position_sizing_tab(
+        stock_id=base_code,
+        display_name=display_name,
+        current_price=latest_price,
+        resonance=resonance,
+        df_daily=df_view,
+        style=health_style,
+    )
