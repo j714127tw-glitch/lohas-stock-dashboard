@@ -14,8 +14,6 @@ from pathlib import Path
 from statistics import mean, median, stdev
 from typing import Any, Sequence
 
-import pandas as pd
-
 from src.health.config import DATA_DIR
 
 INST_EPS_HISTORY_PATH = DATA_DIR / "inst_eps_history.json"
@@ -776,6 +774,8 @@ def compute_forward_eps_series_from_norm(
     inst_est_eps: float | None = None,
 ) -> dict[str, Any]:
     """從樂活系統既有的 norm 字典計算近 36 個月自估月度前瞻 EPS 與 PE 水位指標。"""
+    import pandas as pd
+
     # 1. 月營收轉 (YYYY-MM, 千元)
     monthly_revs: list[tuple[str, float]] = []
     for r in norm.get("monthly_revenue") or []:
