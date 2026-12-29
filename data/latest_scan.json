@@ -1,5 +1,5 @@
 {
-  "scan_time": "2026-12-29 14:15:26",
+  "scan_time": "2026-12-29 15:50:20",
   "universe_stats": {
     "etf_count": 376,
     "stock_count": 200,
@@ -572,7 +572,7 @@
       "health_warning_flags": 0,
       "health_emily_passed": 0,
       "health_track": "financial",
-      "health_pe_river_zone": "低估區間",
+      "health_pe_river_zone": "偏低（價值）區間",
       "health_summary_tag": "🏦 金融軌道"
     },
     {
@@ -2837,8 +2837,8 @@
       "staff_05y_pos_slope": false,
       "channel_level": 1,
       "channel_just_reclaimed": false,
-      "channel_lb": 546.42,
-      "channel_ub": 1558.35,
+      "channel_lb": 546.5,
+      "channel_ub": 1558.19,
       "week_k": 8.6,
       "week_d": 12.5,
       "kd_golden_cross": false,
@@ -2940,7 +2940,7 @@
       "health_warning_flags": 0,
       "health_emily_passed": 9,
       "health_track": "standard",
-      "health_pe_river_zone": "合理偏低區間",
+      "health_pe_river_zone": "合理偏高區間",
       "health_summary_tag": "🏥 A(91分)｜0紅旗"
     },
     {
@@ -4885,8 +4885,8 @@
       "staff_05y_pos_slope": false,
       "channel_level": 2,
       "channel_just_reclaimed": false,
-      "channel_lb": 416.38,
-      "channel_ub": 1203.35,
+      "channel_lb": 416.2,
+      "channel_ub": 1203.68,
       "week_k": 14.6,
       "week_d": 21.7,
       "kd_golden_cross": false,
