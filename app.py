@@ -12,7 +12,12 @@ import streamlit.components.v1 as components
 
 from src.backtest import run_backtest
 from src.chart_component import build_echarts_html
-from src.data_fetcher import fetch_stock_history, search_tw_stocks
+from src.data_fetcher import (
+    fetch_fundamentals,
+    fetch_stock_history,
+    is_tw_symbol,
+    search_tw_stocks,
+)
 from src.health.config import DB_PATH, STYLE_WEIGHTS
 from src.health.data_fetcher import resolve_finmind_token
 from src.health.database import get_setting, init_db, set_setting
@@ -42,6 +47,7 @@ from src.indicators import (
     evaluate_resonance,
 )
 from src.scanner import LATEST_SCAN_PATH, run_batch_scan
+from src.us_scanner import LATEST_US_SCAN_PATH, run_us_batch_scan
 
 st.set_page_config(
     page_title="台股樂活五線譜與共振回測系統",
@@ -640,9 +646,9 @@ st.caption("技術位階（還原價五線譜/通道/週KD）× 基本面體質�
 col_in, col_btn, col_quick = st.columns([2.2, 0.9, 4.9])
 with col_in:
     input_sym = st.text_input(
-        "輸入股票代號或中文關鍵字",
+        "輸入台股代號/中文或美股代號",
         value=st.session_state["symbol"],
-        placeholder="例如：0050、國巨、騰輝、高股息",
+        placeholder="例如：0050、國巨、VOO、NVDA",
         label_visibility="collapsed",
     )
 with col_btn:
@@ -666,7 +672,7 @@ with col_btn:
                     st.warning(f"找不到包含「{raw_q}」的台股或 ETF，請嘗試其他關鍵字或直接輸入代號。")
 
 with col_quick:
-    quick_list = ["0050", "0056", "00878", "2330", "2317", "6669"]
+    quick_list = ["0050", "0056", "2330", "VOO", "QQQ", "NVDA"]
     q_cols = st.columns(len(quick_list))
     for idx, q_sym in enumerate(quick_list):
         if q_cols[idx].button(q_sym, use_container_width=True):
@@ -756,15 +762,34 @@ base_code = resolved_ticker.split(".")[0]
 
 h_col1, h_col2 = st.columns([3, 2])
 with h_col1:
+    us_fund = None
+    if not is_tw_symbol(resolved_ticker):
+        us_fund = fetch_fundamentals(resolved_ticker)
+        if us_fund.get("short_name") and display_name == base_code:
+            display_name = str(us_fund["short_name"])
+
     st.subheader(f"{base_code} {display_name}（{resolved_ticker}）")
     chg_color = "#dc2626" if chg > 0 else ("#16a34a" if chg < 0 else "#475569")
+    currency_prefix = "" if is_tw_symbol(resolved_ticker) else "$"
     st.markdown(
-        f"<span style='font-size:2rem;font-weight:800;'>{latest_price:.2f}</span> "
+        f"<span style='font-size:2rem;font-weight:800;'>{currency_prefix}{latest_price:.2f}</span> "
         f"<span style='font-size:1rem;font-weight:600;color:{chg_color};'>"
         f"({chg:+.2f} / {chg_pct:+.2f}%)</span> "
         f"<span style='color:#64748b;font-size:0.9rem;'>{latest_date_str} 還原收盤價</span>",
         unsafe_allow_html=True,
     )
+    if us_fund is not None:
+        f_parts = []
+        if us_fund.get("trailing_pe") is not None:
+            f_parts.append(f"目前本益比 (PE): **{us_fund['trailing_pe']:.1f}**")
+        if us_fund.get("forward_pe") is not None:
+            f_parts.append(f"預估本益比 (Forward PE): **{us_fund['forward_pe']:.1f}**")
+        if us_fund.get("pb") is not None:
+            f_parts.append(f"淨值比 (PB): **{us_fund['pb']:.2f}**")
+        if us_fund.get("revenue_growth_pct") is not None:
+            f_parts.append(f"營收年增率: **{us_fund['revenue_growth_pct']:+.1f}%**")
+        if f_parts:
+            st.caption("📊 美股基本面體檢｜" + " ｜ ".join(f_parts))
 with h_col2:
     best_ok, best_streak, best_missing = compute_best_signal_streak(df_view)
     if best_ok:
@@ -1189,21 +1214,42 @@ with tab_backtest:
         st.warning(f"回測執行失敗：{exc}")
 
 with tab_scan:
-    st.markdown("#### 📡 全市場台股 ETF ＋ 市值前 200 大每日掃描總覽")
-    s_top1, s_top2 = st.columns([3, 1])
-    with s_top1:
-        st.caption("資料來源：每日 13:00（盤中預警）與 14:30（收盤校正）由 GitHub Actions 自動更新，亦可於本機手動立即掃描。")
-    with s_top2:
-        if st.button("🔄 立即掃描全市場", use_container_width=True):
-            with st.spinner("正在批次抓取並計算全市場 ETF 與市值前 200 大（約需 30~50 秒）..."):
-                run_batch_scan(top_n_stocks=200)
-            st.success("掃描完成！")
-            st.rerun()
+    scan_market = st.radio(
+        "選擇掃描市場",
+        ["🇹🇼 台股（ETF + 前200大）", "🇺🇸 美股（精選ETF + 前100大龍頭）"],
+        horizontal=True,
+    )
+    is_us_scan = scan_market.startswith("🇺🇸")
 
-    if not Path(LATEST_SCAN_PATH).exists():
-        st.info("尚未產生全市場掃描紀錄，請點擊右上角「🔄 立即掃描全市場」按鈕建立第一份掃描報告。")
+    if is_us_scan:
+        st.markdown("#### 🇺🇸 美股精選 ETF ＋ 前 100 大龍頭每日掃描總覽")
+        s_top1, s_top2 = st.columns([3, 1])
+        with s_top1:
+            st.caption("資料來源：台灣時間週二至週六 08:00 美股收盤後自動更新（對達標標的自動附帶本益比、預估 PE 與營收成長率）。")
+        with s_top2:
+            if st.button("🔄 立即掃描美股", use_container_width=True):
+                with st.spinner("正在批次抓取並計算美股精選清單（約需 20~35 秒）..."):
+                    run_us_batch_scan()
+                st.success("美股掃描完成！")
+                st.rerun()
+        active_scan_path = Path(LATEST_US_SCAN_PATH)
     else:
-        scan_data = json.loads(Path(LATEST_SCAN_PATH).read_text(encoding="utf-8"))
+        st.markdown("#### 📡 全市場台股 ETF ＋ 市值前 200 大每日掃描總覽")
+        s_top1, s_top2 = st.columns([3, 1])
+        with s_top1:
+            st.caption("資料來源：每日 13:00（盤中預警）與 14:30（收盤校正）由 GitHub Actions 自動更新，亦可於本機手動立即掃描。")
+        with s_top2:
+            if st.button("🔄 立即掃描台股", use_container_width=True):
+                with st.spinner("正在批次抓取並計算全市場 ETF 與市值前 200 大（約需 30~50 秒）..."):
+                    run_batch_scan(top_n_stocks=200)
+                st.success("台股掃描完成！")
+                st.rerun()
+        active_scan_path = Path(LATEST_SCAN_PATH)
+
+    if not active_scan_path.exists():
+        st.info("尚未產生此市場的掃描紀錄，請點擊右上角「🔄 立即掃描」按鈕建立第一份掃描報告。")
+    else:
+        scan_data = json.loads(active_scan_path.read_text(encoding="utf-8"))
         scan_items = scan_data.get("items", [])
 
         bo_cnt = int(scan_data.get("ma60w_breakout_count", sum(1 for x in scan_items if x.get("ma60w_cross") == "breakout")))
@@ -1231,6 +1277,7 @@ with tab_scan:
                 "債券型",
                 "槓桿/反向",
                 "權值股",
+                "美股龍頭",
             ]
             cat_filter = st.selectbox("特色分類篩選", cat_options, index=0)
         with f_col3:
@@ -1293,28 +1340,33 @@ with tab_scan:
         st.caption(f"符合條件共 **{len(filtered)}** 檔{r2_note}")
         if filtered:
             tier_display = {"S": "🏆 S級", "A": "🔥 A級", "": "-"}
-            df_show = pd.DataFrame(
-                [
-                    {
-                        "代號": x["code"],
-                        "名稱": x["name"],
-                        "分類": x.get("category", x["type"]),
-                        "現價": x["close"],
-                        "3.5Y位階": f"位階 {x['staff_35y_level']}",
-                        "3.5Y斜率": "🟢 正" if x["staff_35y_pos_slope"] else "🔴 負",
-                        "R²": x["staff_35y_r2"],
-                        "1Y斜率": "🟢 正" if x.get("staff_1y_pos_slope") else "🔴 負",
-                        "0.5Y斜率": "🟢 正" if x.get("staff_05y_pos_slope") else "🔴 負",
-                        "樂活通道": f"位階 {x['channel_level']}" + (" (剛站回)" if x.get("channel_just_reclaimed") else ""),
-                        "週K/D": f"{x['week_k']:.1f} / {x['week_d']:.1f}",
-                        "60W均線": x.get("ma60w_cross_tag", "-"),
-                        "共振分級": tier_display.get(x.get("resonance_tier", ""), "-"),
-                        "評分": f"{x['resonance_score']}/5",
-                        "體質排雷": x.get("health_summary_tag", "-") if x.get("type") == "STOCK" else "ETF",
-                    }
-                    for x in filtered
-                ]
-            )
+            rows_display = []
+            for x in filtered:
+                row_dict = {
+                    "代號": x["code"],
+                    "名稱": x["name"],
+                    "分類": x.get("category", x["type"]),
+                    "現價": x["close"],
+                    "3.5Y位階": f"位階 {x['staff_35y_level']}",
+                    "3.5Y斜率": "🟢 正" if x["staff_35y_pos_slope"] else "🔴 負",
+                    "R²": x["staff_35y_r2"],
+                    "1Y斜率": "🟢 正" if x.get("staff_1y_pos_slope") else "🔴 負",
+                    "0.5Y斜率": "🟢 正" if x.get("staff_05y_pos_slope") else "🔴 負",
+                    "樂活通道": f"位階 {x['channel_level']}" + (" (剛站回)" if x.get("channel_just_reclaimed") else ""),
+                    "週K/D": f"{x['week_k']:.1f} / {x['week_d']:.1f}",
+                    "共振分級": tier_display.get(x.get("resonance_tier", ""), "-"),
+                    "評分": f"{x['resonance_score']}/5",
+                }
+                if is_us_scan:
+                    row_dict["本益比"] = f"{x['trailing_pe']:.1f}" if x.get("trailing_pe") is not None else "-"
+                    row_dict["預估PE"] = f"{x['forward_pe']:.1f}" if x.get("forward_pe") is not None else "-"
+                    row_dict["營收成長"] = f"{x['revenue_growth_pct']:+.1f}%" if x.get("revenue_growth_pct") is not None else "-"
+                else:
+                    row_dict["60W均線"] = x.get("ma60w_cross_tag", "-")
+                    row_dict["體質排雷"] = x.get("health_summary_tag", "-") if x.get("type") == "STOCK" else "ETF"
+                rows_display.append(row_dict)
+
+            df_show = pd.DataFrame(rows_display)
             st.dataframe(df_show, use_container_width=True, hide_index=True)
 
             # 一鍵切換查看明細
