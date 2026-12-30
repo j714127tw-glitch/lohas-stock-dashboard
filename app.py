@@ -986,7 +986,12 @@ with tab_overview:
                     "趨勢(TL)": f"{obj.latest_tl:.2f}",
                 }
             )
-        st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
+        st.dataframe(
+            pd.DataFrame(rows),
+            use_container_width=True,
+            hide_index=True,
+            height=(len(rows) * 35 + 40),
+        )
         st.markdown(" **檢核說明：** " + " ｜ ".join(resonance.reasons))
 
     # 6 圖同步聯動圖表（ECharts：五線譜 + 通道 + 週KD + OBV + MTM + 乖離率BIAS）
