@@ -462,6 +462,38 @@ def compute_mtm(df_daily: pd.DataFrame, period1: int = 40, period2: int = 60) ->
 
 
 @dataclass
+class BIASResult:
+    df: pd.DataFrame  # 含 BIAS5, BIAS50 (%)
+    latest_bias5: float
+    latest_bias50: float
+
+
+def compute_bias(df_daily: pd.DataFrame, short_period: int = 5, long_period: int = 50) -> BIASResult:
+    """
+    計算日線乖離率 BIAS（%）：(Close - MA_N) / MA_N * 100，預設 5 日與 50 日。
+    """
+    if df_daily.empty or len(df_daily) < long_period:
+        raise ValueError("日線資料不足，無法計算乖離率。")
+
+    close = df_daily["Close"].astype(float)
+    ma_s = close.rolling(short_period).mean()
+    ma_l = close.rolling(long_period).mean()
+
+    out = pd.DataFrame(index=df_daily.index)
+    out["BIAS5"] = ((close - ma_s) / ma_s.replace(0, np.nan)) * 100.0
+    out["BIAS50"] = ((close - ma_l) / ma_l.replace(0, np.nan)) * 100.0
+
+    b5 = float(out["BIAS5"].iloc[-1]) if not pd.isna(out["BIAS5"].iloc[-1]) else 0.0
+    b50 = float(out["BIAS50"].iloc[-1]) if not pd.isna(out["BIAS50"].iloc[-1]) else 0.0
+
+    return BIASResult(
+        df=out,
+        latest_bias5=b5,
+        latest_bias50=b50,
+    )
+
+
+@dataclass
 class ResonanceSummary:
     staff_05y: Optional[FiveLineResult]
     staff_1y: Optional[FiveLineResult]

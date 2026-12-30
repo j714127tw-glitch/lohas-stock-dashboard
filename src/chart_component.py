@@ -9,7 +9,7 @@
 from __future__ import annotations
 
 import json
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 import pandas as pd
 
@@ -24,8 +24,9 @@ def build_echarts_html(
     df_obv: pd.DataFrame,
     df_mtm: pd.DataFrame,
     title_prefix: str,
+    df_bias: Optional[pd.DataFrame] = None,
 ) -> str:
-    """產生可直接嵌入 Streamlit components.v1.html 的 5 圖同步聯動互動圖表 HTML。"""
+    """產生可直接嵌入 Streamlit components.v1.html 的 6 圖同步聯動互動圖表 HTML。"""
     df_staff = res.df.copy()
     start_dt = df_staff.index[0]
     end_dt = df_staff.index[-1]
@@ -46,6 +47,12 @@ def build_echarts_html(
     df_staff["OBV_MA20"] = df_obv["OBV_MA20"].reindex(df_staff.index).ffill().bfill()
     df_staff["MTM40"] = df_mtm["MTM40"].reindex(df_staff.index).ffill().bfill()
     df_staff["MTM60"] = df_mtm["MTM60"].reindex(df_staff.index).ffill().bfill()
+    if df_bias is not None and not df_bias.empty:
+        df_staff["BIAS5"] = df_bias["BIAS5"].reindex(df_staff.index).ffill().bfill()
+        df_staff["BIAS50"] = df_bias["BIAS50"].reindex(df_staff.index).ffill().bfill()
+    else:
+        df_staff["BIAS5"] = 0.0
+        df_staff["BIAS50"] = 0.0
 
     # 週線資料映射回每日日期（僅在週線點位有值，其餘為 null 搭配 connectNulls=true，保持曲線平滑！）
     ch_sub = df_ch.loc[(df_ch.index >= start_dt) & (df_ch.index <= end_dt)]
@@ -81,6 +88,8 @@ def build_echarts_html(
         "obv_ma20": _to_list(df_staff["OBV_MA20"], 0),
         "mtm40": _to_list(df_staff["MTM40"], 2),
         "mtm60": _to_list(df_staff["MTM60"], 2),
+        "bias5": _to_list(df_staff["BIAS5"], 2),
+        "bias50": _to_list(df_staff["BIAS50"], 2),
         # 週線稀疏點（搭配 connectNulls: true 繪製平滑週線）
         "ch_close": _to_weekly_sparse(ch_sub, "Close", 2),
         "ch_ub": _to_weekly_sparse(ch_sub, "UB", 2),
@@ -146,7 +155,7 @@ def build_echarts_html(
   #chart-wrap {{
     position: relative;
     width: 100%;
-    height: 1120px;
+    height: 1260px;
     touch-action: pan-y;
   }}
   #main-chart {{
@@ -243,7 +252,7 @@ def build_echarts_html(
     <button class="range-btn" onclick="setRange('1Y', this)">1Y</button>
     <button class="range-btn active" onclick="setRange('ALL', this)">All</button>
   </div>
-  <div class="hint-pill">📱 手機按住左右滑動對齊五圖虛線，放開顯示數據卡</div>
+  <div class="hint-pill">📱 手機按住左右滑動對齊六圖虛線，放開顯示數據卡</div>
 </div>
 
 <div id="drag-date-pill"></div>
@@ -304,6 +313,9 @@ function renderCard(idx) {{
     <div class="sep"></div>
     <div class="row-item"><span><i class="dot" style="background:#f97316"></i>MTM (40日)</span><span>${{fmt(D.mtm40[idx])}}</span></div>
     <div class="row-item"><span><i class="dot" style="background:#5ED8E4"></i>MTM (60日)</span><span>${{fmt(D.mtm60[idx])}}</span></div>
+    <div class="sep"></div>
+    <div class="row-item"><span><i class="dot" style="background:#3b82f6"></i>BIAS (5日)</span><span>${{fmt(D.bias5[idx])}}%</span></div>
+    <div class="row-item"><span><i class="dot" style="background:#34d399"></i>BIAS (50日)</span><span>${{fmt(D.bias50[idx])}}%</span></div>
   `;
   cardDom.style.display = 'block';
 }}
@@ -324,7 +336,7 @@ function updateHorizontalCrosshair(clientX, clientY) {{
   const px = clientX - rect.left;
   const py = clientY - rect.top;
 
-  for (let g = 0; g < 5; g++) {{
+  for (let g = 0; g < 6; g++) {{
     if (chart.containPixel({{ gridIndex: g }}, [px, py])) {{
       const pt = chart.convertFromPixel({{ gridIndex: g }}, [px, py]);
       if (!pt || isNaN(pt[1])) break;
@@ -334,6 +346,8 @@ function updateHorizontalCrosshair(clientX, clientY) {{
         txt = yVal.toFixed(1);
       }} else if (g === 3) {{
         txt = Math.abs(yVal) >= 10000 ? (yVal / 10000).toFixed(1) + '萬' : Math.round(yVal).toLocaleString('en-US');
+      }} else if (g === 5) {{
+        txt = yVal.toFixed(2) + '%';
       }} else {{
         txt = yVal.toFixed(2);
       }}
@@ -368,17 +382,19 @@ const option = {{
   }},
   title: [
     {{ text: D.title_staff, left: 6, top: 2, textStyle: {{ fontSize: 13, fontWeight: 700, color: '#0f172a' }} }},
-    {{ text: '樂活通道（週線 4 位階）', left: 6, top: '31.5%', textStyle: {{ fontSize: 13, fontWeight: 700, color: '#0f172a' }} }},
-    {{ text: '週 KD（9 週）', left: 6, top: '53.5%', textStyle: {{ fontSize: 13, fontWeight: 700, color: '#0f172a' }} }},
-    {{ text: 'OBV 能量潮（橘 今天 / 青綠 5日 / 紫 20日）', left: 6, top: '68.0%', textStyle: {{ fontSize: 13, fontWeight: 700, color: '#0f172a' }} }},
-    {{ text: 'MTM 動量指標（橘 40日 / 青綠 60日）', left: 6, top: '81.5%', textStyle: {{ fontSize: 13, fontWeight: 700, color: '#0f172a' }} }}
+    {{ text: '樂活通道（週線 4 位階）', left: 6, top: '26.8%', textStyle: {{ fontSize: 13, fontWeight: 700, color: '#0f172a' }} }},
+    {{ text: '週 KD（9 週）', left: 6, top: '45.8%', textStyle: {{ fontSize: 13, fontWeight: 700, color: '#0f172a' }} }},
+    {{ text: 'OBV 能量潮（橘 今天 / 青綠 5日 / 紫 20日）', left: 6, top: '58.5%', textStyle: {{ fontSize: 13, fontWeight: 700, color: '#0f172a' }} }},
+    {{ text: 'MTM 動量指標（橘 40日 / 青綠 60日）', left: 6, top: '71.0%', textStyle: {{ fontSize: 13, fontWeight: 700, color: '#0f172a' }} }},
+    {{ text: '乖離率 BIAS（藍 5日 / 綠 50日）', left: 6, top: '83.5%', textStyle: {{ fontSize: 13, fontWeight: 700, color: '#0f172a' }} }}
   ],
   grid: [
-    {{ left: 48, right: rightMargin, top: 28, height: '25.5%' }},
-    {{ left: 48, right: rightMargin, top: '34%', height: '16.5%' }},
-    {{ left: 48, right: rightMargin, top: '56%', height: '9.5%' }},
-    {{ left: 48, right: rightMargin, top: '70.5%', height: '9.0%' }},
-    {{ left: 48, right: rightMargin, top: '84%', height: '9.0%' }}
+    {{ left: 48, right: rightMargin, top: 26, height: '21.5%' }},
+    {{ left: 48, right: rightMargin, top: '29.2%', height: '14.5%' }},
+    {{ left: 48, right: rightMargin, top: '48.2%', height: '8.2%' }},
+    {{ left: 48, right: rightMargin, top: '60.8%', height: '8.0%' }},
+    {{ left: 48, right: rightMargin, top: '73.3%', height: '8.0%' }},
+    {{ left: 48, right: rightMargin, top: '85.8%', height: '8.0%' }}
   ],
   xAxis: [
     {{
@@ -403,6 +419,11 @@ const option = {{
     }},
     {{
       type: 'category', gridIndex: 4, data: D.dates, boundaryGap: false,
+      axisLine: {{ lineStyle: {{ color: '#cbd5e1' }} }}, axisLabel: {{ show: false }},
+      axisPointer: {{ show: true, label: {{ show: false }} }}
+    }},
+    {{
+      type: 'category', gridIndex: 5, data: D.dates, boundaryGap: false,
       axisLine: {{ lineStyle: {{ color: '#cbd5e1' }} }},
       axisLabel: {{ color: '#64748b', fontSize: 11, showMaxLabel: true }},
       axisPointer: {{ show: true, label: {{ show: true }} }}
@@ -420,12 +441,13 @@ const option = {{
         formatter: (v) => Math.abs(v) >= 10000 ? (v / 10000).toFixed(0) + '萬' : v
       }}
     }},
-    {{ scale: true, gridIndex: 4, splitNumber: 2, splitLine: {{ lineStyle: {{ color: '#f1f5f9' }} }}, axisLabel: {{ color: '#64748b', fontSize: 10 }} }}
+    {{ scale: true, gridIndex: 4, splitNumber: 2, splitLine: {{ lineStyle: {{ color: '#f1f5f9' }} }}, axisLabel: {{ color: '#64748b', fontSize: 10 }} }},
+    {{ scale: true, gridIndex: 5, splitNumber: 2, splitLine: {{ lineStyle: {{ color: '#f1f5f9' }} }}, axisLabel: {{ color: '#64748b', fontSize: 10, formatter: (v) => v + '%' }} }}
   ],
   dataZoom: [
     {{
       type: 'slider',
-      xAxisIndex: [0, 1, 2, 3, 4],
+      xAxisIndex: [0, 1, 2, 3, 4, 5],
       startValue: 0,
       endValue: {max(len(dates) - 1, 0)},
       bottom: 4,
@@ -535,6 +557,22 @@ const option = {{
     {{
       name: 'MTM60', type: 'line', xAxisIndex: 4, yAxisIndex: 4, data: D.mtm60, showSymbol: false,
       lineStyle: {{ color: '#5ED8E4', width: 1.5 }}
+    }},
+
+    // Grid 5: 乖離率 BIAS（藍 5日 / 綠 50日）
+    {{
+      name: 'BIAS5', type: 'line', xAxisIndex: 5, yAxisIndex: 5, data: D.bias5, showSymbol: false,
+      lineStyle: {{ color: '#3b82f6', width: 1.6 }},
+      markLine: {{
+        silent: true,
+        symbol: 'none',
+        label: {{ show: false }},
+        data: [{{ yAxis: 0, lineStyle: {{ color: '#64748b', type: 'dotted', width: 1.2 }} }}]
+      }}
+    }},
+    {{
+      name: 'BIAS50', type: 'line', xAxisIndex: 5, yAxisIndex: 5, data: D.bias50, showSymbol: false,
+      lineStyle: {{ color: '#34d399', width: 1.5 }}
     }}
   ]
 }};
