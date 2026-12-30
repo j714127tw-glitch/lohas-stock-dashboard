@@ -41,6 +41,7 @@ from src.health.ui import (
 )
 from src.indicators import (
     compute_best_signal_streak,
+    compute_bias,
     compute_five_line,
     compute_mtm,
     compute_obv,
@@ -988,9 +989,10 @@ with tab_overview:
         st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
         st.markdown(" **檢核說明：** " + " ｜ ".join(resonance.reasons))
 
-    # 5 圖同步聯動圖表（ECharts：五線譜 + 通道 + 週KD + OBV + MTM）
+    # 6 圖同步聯動圖表（ECharts：五線譜 + 通道 + 週KD + OBV + MTM + 乖離率BIAS）
     obv_res = compute_obv(df_view)
     mtm_res = compute_mtm(df_view)
+    bias_res = compute_bias(df_view, short_period=5, long_period=50)
     echarts_html = build_echarts_html(
         current_staff,
         df_view,
@@ -999,8 +1001,9 @@ with tab_overview:
         obv_res.df,
         mtm_res.df,
         f"{base_code} {display_name}",
+        df_bias=bias_res.df,
     )
-    components.html(echarts_html, height=1185, scrolling=False)
+    components.html(echarts_html, height=1325, scrolling=False)
 
 with tab_market:
     render_market_temperature_tab()
