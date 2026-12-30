@@ -13,6 +13,7 @@ import yfinance as yf
 _NAME_MAP_CACHE: Dict[str, str] = {}
 _NAME_MAP_TS: float = 0.0
 _PRICE_CACHE: Dict[Tuple[str, str], Tuple[float, pd.DataFrame, str]] = {}
+_FUNDAMENTAL_CACHE: Dict[str, Tuple[float, dict]] = {}
 
 # 常見標的備援中文名稱（當證交所 OpenAPI 無法連線時使用）
 FALLBACK_NAMES: Dict[str, str] = {
@@ -113,14 +114,66 @@ def search_tw_stocks(query: str, max_results: int = 20) -> list[Tuple[str, str]]
     return combined[:max_results]
 
 
+def is_tw_symbol(raw_symbol: str) -> bool:
+    """判斷是否為台股（數字開頭或明確帶有 .TW / .TWO）。"""
+    s = raw_symbol.strip().upper()
+    if s.endswith(".TW") or s.endswith(".TWO"):
+        return True
+    return len(s) > 0 and s[0].isdigit()
+
+
 def resolve_symbol_candidates(raw_symbol: str) -> list[str]:
-    """將使用者輸入的代號轉換為 yfinance 候選代碼清單。"""
+    """將使用者輸入的代號轉換為 yfinance 候選代碼清單（自動區分台股與美股）。"""
     s = raw_symbol.strip().upper()
     if not s:
         return []
     if s.endswith(".TW") or s.endswith(".TWO"):
         return [s]
-    return [f"{s}.TW", f"{s}.TWO"]
+    if s[0].isdigit():
+        return [f"{s}.TW", f"{s}.TWO"]
+    # 純英文字母（如 AAPL, NVDA, VOO, BRK-B）直接視為美股代號
+    return [s]
+
+
+def fetch_fundamentals(ticker_sym: str, cache_ttl_sec: int = 21600) -> dict:
+    """
+    透過 yfinance 取得單檔標的之基本面體檢指標（目前本益比、預估本益比、淨值比、營收/獲利成長率）。
+    內建 6 小時記憶體快取，任何欄位缺失皆安全回傳 None。
+    """
+    now = time.time()
+    if ticker_sym in _FUNDAMENTAL_CACHE:
+        ts, cached = _FUNDAMENTAL_CACHE[ticker_sym]
+        if (now - ts) < cache_ttl_sec:
+            return dict(cached)
+
+    result: dict = {
+        "short_name": None,
+        "trailing_pe": None,
+        "forward_pe": None,
+        "pb": None,
+        "revenue_growth_pct": None,
+        "earnings_growth_pct": None,
+        "quote_type": None,
+    }
+    try:
+        info = yf.Ticker(ticker_sym).info or {}
+        result["short_name"] = info.get("shortName") or info.get("longName")
+        result["quote_type"] = info.get("quoteType")
+        if info.get("trailingPE") is not None:
+            result["trailing_pe"] = round(float(info["trailingPE"]), 2)
+        if info.get("forwardPE") is not None:
+            result["forward_pe"] = round(float(info["forwardPE"]), 2)
+        if info.get("priceToBook") is not None:
+            result["pb"] = round(float(info["priceToBook"]), 2)
+        if info.get("revenueGrowth") is not None:
+            result["revenue_growth_pct"] = round(float(info["revenueGrowth"]) * 100.0, 1)
+        if info.get("earningsGrowth") is not None:
+            result["earnings_growth_pct"] = round(float(info["earningsGrowth"]) * 100.0, 1)
+    except Exception:
+        pass
+
+    _FUNDAMENTAL_CACHE[ticker_sym] = (now, dict(result))
+    return result
 
 
 def fetch_stock_history(
@@ -173,7 +226,7 @@ def fetch_stock_history(
             continue
 
     if df.empty or not resolved_ticker:
-        raise ValueError(f"找不到代號「{clean_input}」的台股或 ETF 歷史資料，請確認代號是否正確。")
+        raise ValueError(f"找不到代號「{clean_input}」的台股或美股歷史資料，請確認代號是否正確。")
 
     # 標準化索引與欄位（同時保留原始收盤價 RawClose 與還原開高低收）
     df = df.copy()
@@ -200,6 +253,14 @@ def fetch_stock_history(
 
     name_map = get_tw_stock_name_map()
     base_code = resolved_ticker.split(".")[0]
-    display_name = name_map.get(base_code, yf_short_name or base_code)
+    if is_tw_symbol(resolved_ticker):
+        display_name = name_map.get(base_code, yf_short_name or base_code)
+    else:
+        # 美股：若有快取基本面名稱則直接帶入，否則先顯示美股代號（或可於需要時補充）
+        cached_fund = _FUNDAMENTAL_CACHE.get(resolved_ticker)
+        if cached_fund and cached_fund[1].get("short_name"):
+            display_name = str(cached_fund[1]["short_name"])
+        else:
+            display_name = yf_short_name or base_code
 
     return df, resolved_ticker, display_name

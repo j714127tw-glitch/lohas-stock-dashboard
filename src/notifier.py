@@ -223,3 +223,121 @@ def send_scan_report_telegram(
         if not ok:
             return False, err
     return True, f"已成功發送 {len(msgs)} 則 Telegram 通知"
+
+
+def _format_us_item_line(r: dict) -> str:
+    """格式化單檔美股推播列（含基本面 PE / Forward PE / 營收成長）。"""
+    kd_tag = "金叉" if r.get("kd_golden_cross") else ("偏冷" if r.get("kd_oversold") else "")
+    kd_str = f"KD {r['week_k']:.0f}/{r['week_d']:.0f}" + (f"({kd_tag})" if kd_tag else "")
+    ch_tag = "站回下緣" if r.get("channel_just_reclaimed") else f"通{r['channel_level']}"
+    cat = r.get("category", "")
+    tag_type = f"ETF・{cat}" if r["type"] == "ETF" and cat else ("ETF" if r["type"] == "ETF" else "美股龍頭")
+
+    base_line = (
+        f"• <b>{r['code']} {r['name']}</b> [{tag_type}] 現價 <code>${r['close']:.2f}</code>\n"
+        f"  3.5Y位階<b>{r['staff_35y_level']}</b>(R² {r['staff_35y_r2']:.2f})｜{ch_tag}｜{kd_str}"
+    )
+
+    fund_parts: List[str] = []
+    if r.get("trailing_pe") is not None:
+        fund_parts.append(f"PE {r['trailing_pe']:.1f}")
+    if r.get("forward_pe") is not None:
+        fund_parts.append(f"預估PE {r['forward_pe']:.1f}")
+    if r.get("revenue_growth_pct") is not None:
+        fund_parts.append(f"營收 {r['revenue_growth_pct']:+.1f}%")
+
+    if fund_parts:
+        base_line += "\n  📊 " + "｜".join(fund_parts)
+    return base_line
+
+
+def build_us_telegram_messages(
+    payload: dict,
+    dashboard_url: str = "",
+    max_items_per_section: int = 15,
+) -> List[str]:
+    """將美股嚴選掃描結果組裝為 Telegram 推播訊息（含基本面摘要）。"""
+    header = (
+        f"🇺🇸 <b>美股樂活五線譜早報（08:00 收盤嚴選）</b>\n"
+        f"🕒 時間：{payload['scan_time']}\n"
+        f"🔎 掃描：{payload['evaluated_count']} 檔（精選美股ETF + 前100大龍頭）\n"
+        f"🎯 嚴選條件：R²≥0.70｜通道位階2｜週K&lt;25｜排除債券\n"
+        f"━━━━━━━━━━━━━━━━━━\n"
+    )
+
+    items = payload.get("items", [])
+
+    def _pass_strict(r: dict) -> bool:
+        if r.get("category") in EXCLUDED_TELEGRAM_CATEGORIES:
+            return False
+        if r.get("staff_35y_r2", 0) < 0.70:
+            return False
+        if r.get("channel_level") != 2:
+            return False
+        if r.get("week_k", 100) >= 25.0:
+            return False
+        return True
+
+    strict_items = [r for r in items if _pass_strict(r)]
+    tier_s_list = [r for r in strict_items if r.get("resonance_tier") == "S"]
+    tier_a_list = [r for r in strict_items if r.get("resonance_tier") == "A"]
+    short_buy_list = [
+        r for r in strict_items
+        if r.get("is_short_buy") and r.get("resonance_tier") not in ("S", "A")
+    ]
+
+    sections: List[str] = []
+
+    if tier_s_list:
+        lines = [f"🏆 <b>S級全週期共振（{len(tier_s_list)} 檔）</b>"]
+        for r in tier_s_list[:max_items_per_section]:
+            lines.append(_format_us_item_line(r))
+        sections.append("\n".join(lines))
+    else:
+        sections.append("🏆 <b>S級全週期共振</b>：今日無符合條件標的")
+
+    if tier_a_list:
+        lines = [f"🔥 <b>A級長多缺角買點（{len(tier_a_list)} 檔）</b>"]
+        for r in tier_a_list[:max_items_per_section]:
+            lines.append(_format_us_item_line(r))
+        sections.append("\n".join(lines))
+    else:
+        sections.append("🔥 <b>A級長多缺角買點</b>：今日無符合條件標的")
+
+    if short_buy_list:
+        lines = [f"⚡ <b>短天期(0.5Y/1Y)正斜率位階1（{len(short_buy_list)} 檔）</b>"]
+        for r in short_buy_list[:max_items_per_section]:
+            lines.append(_format_us_item_line(r))
+        sections.append("\n".join(lines))
+
+    footer = ""
+    if dashboard_url:
+        footer = f"\n🔗 <a href='{dashboard_url}'>開啟互動式儀表板與回測系統</a>"
+
+    messages: List[str] = []
+    current = header
+    for sec in sections:
+        candidate = current + "\n\n" + sec if current != header else current + sec
+        if len(candidate) > 3600:
+            messages.append(current)
+            current = sec
+        else:
+            current = candidate
+    current = current + footer
+    messages.append(current)
+    return messages
+
+
+def send_us_scan_report_telegram(
+    payload: dict,
+    dashboard_url: str = "",
+    bot_token: Optional[str] = None,
+    chat_id: Optional[str] = None,
+) -> Tuple[bool, str]:
+    """組裝並發送美股掃描早報至 Telegram。"""
+    msgs = build_us_telegram_messages(payload, dashboard_url=dashboard_url)
+    for m in msgs:
+        ok, err = send_telegram_text(m, bot_token=bot_token, chat_id=chat_id)
+        if not ok:
+            return False, err
+    return True, f"已成功發送 {len(msgs)} 則美股 Telegram 通知"
